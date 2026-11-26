@@ -7,6 +7,7 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, cwd(), "");
   return {
+    define: { "import.meta.env.GOOGLE_MAPS_API_KEY": JSON.stringify(env.GOOGLE_MAPS_API_KEY || "") },
     plugins: [react(), tailwindcss(), VitePWA({
       registerType: "autoUpdate",
       manifest: {

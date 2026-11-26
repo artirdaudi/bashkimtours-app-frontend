@@ -161,3 +161,10 @@ export const cardPaymentsApi = {
   }),
   remove: (paymentId) => api(`/card-payments/${paymentId}`, { method: "DELETE" }),
 };
+
+export const safefleetApi = {
+  vehicles: () => api("/safefleet/vehicles"),
+  vehicle: (id) => api(`/safefleet/vehicles/${id}`),
+  presences: (id, params) => api(`/safefleet/vehicles/${id}/presences${query(params)}`),
+  journeys: (id, params) => api(`/safefleet/vehicles/${id}/journeys${query(params)}`),
+};
