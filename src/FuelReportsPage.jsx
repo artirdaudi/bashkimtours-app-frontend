@@ -6,6 +6,7 @@ import DateInput from "./DateInput";
 const monthNames = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", "Gusht", "Shtator", "Tetor", "Nëntor", "Dhjetor"];
 const number = (value, digits = 1) => value == null || !Number.isFinite(Number(value)) ? "—" : new Intl.NumberFormat("sq-AL", { maximumFractionDigits: digits }).format(Number(value));
 const numeric = (value) => value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+const plateKey = (value) => String(value || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
 const normalize = (row) => ({ registration: String(row.registration_number ?? "").trim(), tank: numeric(row.liters_from_tank) ?? 0, outside: numeric(row.liters_outside_tank) ?? 0, liters: numeric(row.total_liters) ?? 0, km: numeric(row.kilometers), rate: numeric(row.liters_per_100_km), status: row.calculation_status });
 const shiftMonth = (year, month, offset) => { const date = new Date(year, month - 1 + offset, 1); return [date.getFullYear(), date.getMonth() + 1]; };
 const formatDate = (value) => new Intl.DateTimeFormat("sq-AL", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Skopje" }).format(new Date(value));
@@ -70,7 +71,7 @@ function VehiclePicker({ options, value, onChange, loading, error }) {
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
   }, []);
-  const selected = options.find((option) => option.registration === value);
+  const selected = options.find((option) => plateKey(option.registration) === plateKey(value));
   const filtered = options.filter((option) => `${option.registration} ${option.name} ${option.group}`.toLocaleLowerCase("sq-AL").includes(query.trim().toLocaleLowerCase("sq-AL")));
   return <div className="bt-fr-vehicle-picker" ref={root}><button type="button" className="bt-fr-vehicle-trigger" aria-expanded={open} onClick={() => setOpen((current) => !current)}><BusFront size={19} /><span>{selected ? `${selected.registration} · ${selected.name}` : "Zgjidh automjetin"}</span><ChevronDown size={18} /></button>
     {open && <div className="bt-fr-vehicle-menu"><label className="bt-fr-vehicle-query"><Search size={17} /><input autoFocus type="search" placeholder="Kërko targën ose emrin…" value={query} onChange={(event) => setQuery(event.target.value)} /></label><div className="bt-fr-vehicle-options">{loading && <p>Duke ngarkuar mjetet…</p>}{error && <p className="bt-inline-error">{error}</p>}{["Autobusët", "Automjetet e stafit", "Klientët e jashtëm", "Të tjera"].map((group) => { const items = filtered.filter((option) => option.group === group); return items.length ? <div key={group}><strong>{group}</strong>{items.map((option) => <button type="button" key={option.registration} onClick={() => { onChange(option.registration); setOpen(false); setQuery(""); }}><span>{option.registration}</span><small>{option.name}</small></button>)}</div> : null; })}{!loading && !filtered.length && <p>Nuk u gjet automjet.</p>}</div></div>}
@@ -92,8 +93,8 @@ function BusAnalysis({ registration, year, month, mode, custom, retry }) {
     const range = dateRange(year, month, mode, custom);
     Promise.all([getAllTransactions({ registration_number: registration, ...range }), getAllTransactions({ registration_number: registration, ...previousMonthRange(range.date_from), min_odometer: 0 })]).then(([items, prior]) => {
       if (!active) return;
-      setTransactions(items.filter((row) => row.registration_number?.trim().toUpperCase() === registration.toUpperCase()));
-      setPrevious(prior.filter((row) => row.registration_number?.trim().toUpperCase() === registration.toUpperCase()));
+      setTransactions(items.filter((row) => plateKey(row.registration_number) === plateKey(registration)));
+      setPrevious(prior.filter((row) => plateKey(row.registration_number) === plateKey(registration)));
     }).catch((cause) => { if (active) setError(cause.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [registration, year, month, mode, custom, retry]);
@@ -135,7 +136,9 @@ export default function FuelReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [selected, setSelected] = useState("");
+  const [requestedPlate] = useState(() => new URLSearchParams(window.location.search).get("plate")?.trim().toUpperCase() || "");
+  const [selected, setSelected] = useState(requestedPlate);
+  const deepLinkApplied = useRef(false);
   const [comparisonMode, setComparisonMode] = useState("month");
   const [comparisonData, setComparisonData] = useState(null);
   const [comparisonError, setComparisonError] = useState("");
@@ -184,6 +187,9 @@ export default function FuelReportsPage() {
       for (const item of staff) { const plate = item.registration_number?.trim().toUpperCase(); if (plate && !known.has(plate)) { known.add(plate); result.push({ registration: plate, name: item.owner_name || "Staf", group: "Automjetet e stafit" }); } }
       for (const item of customers) { const plate = item.registration_number?.trim().toUpperCase(); if (plate && !known.has(plate)) { known.add(plate); result.push({ registration: plate, name: [item.first_name, item.last_name].filter(Boolean).join(" ") || "Klient", group: "Klientët e jashtëm" }); } }
       for (const item of entries) { const plate = item.registration_number?.trim().toUpperCase(); if (plate && !known.has(plate)) { known.add(plate); result.push({ registration: plate, name: "Targë nga transaksionet", group: "Të tjera" }); } }
+      if (requestedPlate && !result.some((option) => plateKey(option.registration) === plateKey(requestedPlate))) {
+        result.push({ registration: requestedPlate, name: "Autobus nga GPS", group: "Autobusët" });
+      }
       setVehicles(result);
       const busPlates = new Set((report ?? []).map((row) => row.registration.toUpperCase()));
       const latestBus = [...entries].reverse().find((item) => busPlates.has(item.registration_number?.trim().toUpperCase()) && (item.source_type === "BT_OUTGOING" || item.source_type === "EXTERNAL_REFUELLING"));
@@ -192,7 +198,15 @@ export default function FuelReportsPage() {
       setVehiclesLoading(false);
     });
     return () => { active = false; };
-  }, [report, year, month, retry]);
+  }, [report, year, month, retry, requestedPlate]);
+  useEffect(() => {
+    if (!requestedPlate || vehiclesLoading || deepLinkApplied.current) return;
+    deepLinkApplied.current = true;
+    const match = vehicles.find((option) => plateKey(option.registration) === plateKey(requestedPlate));
+    queueMicrotask(() => setSelected(match?.registration || requestedPlate));
+    const timer = window.setTimeout(() => document.getElementById("bt-fuel-bus-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    return () => window.clearTimeout(timer);
+  }, [requestedPlate, vehiclesLoading, vehicles]);
   const efficiency = useMemo(() => {
     const comparisonRows = comparisonData?.key === `${COMPARISON_CALCULATION_VERSION}:${comparisonMode}:${year}:${month}` && Array.isArray(comparisonData.entries) && Array.isArray(comparisonData.prior) && report ? [...new Set(report.map((row) => row.registration.toUpperCase()))].map((plate) => {
       const current = comparisonData.entries.filter((row) => row.registration_number?.trim().toUpperCase() === plate);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BusFront, Layers3, LocateFixed, MapPin, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, WifiOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { BusFront, Expand, Layers3, LocateFixed, MapPin, Minimize, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, WifiOff } from "lucide-react";
 import { safefleetApi } from "./api";
 import "./gps.css";
 
@@ -29,9 +30,9 @@ function hasPosition(vehicle) {
 function vehicleState(vehicle) {
   const info = vehicle.current_info;
   if (!hasPosition(vehicle)) return "missing";
+  if (info.status === -1) return "offline";
   const positionTime = Date.parse(info.moment || "");
   if (!Number.isFinite(positionTime) || Date.now() - positionTime > 30 * 60_000) return "stale";
-  if (info.status === -1) return "offline";
   if (info.status === 0) return "stopped";
   if (info.status === 1) {
     const speed = Number(info.speed);
@@ -63,7 +64,26 @@ function popupField(label, value) {
   return field;
 }
 
-function popupContent(vehicle, onClose) {
+function popupSection(title) {
+  const section = document.createElement("section");
+  section.className = "bt-gps-popup-section";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  section.appendChild(heading);
+  return section;
+}
+
+function gpsSignal(pdop) {
+  if (pdop == null || !Number.isFinite(Number(pdop))) return { text: "—", grade: "unknown" };
+  const value = Number(pdop);
+  if (value <= 2) return { text: `I fortë · PDOP ${value}`, grade: "good" };
+  if (value <= 5) return { text: `Mesatar · PDOP ${value}`, grade: "fair" };
+  return { text: `I dobët · PDOP ${value}`, grade: "weak" };
+}
+
+function popupContent(vehicle, address, onClose, navigate) {
+  const info = vehicle.current_info || {};
+  const state = vehicleState(vehicle);
   const root = document.createElement("div");
   root.className = "bt-gps-vehicle-popup";
   const header = document.createElement("div");
@@ -77,17 +97,51 @@ function popupContent(vehicle, onClose) {
   close.addEventListener("click", onClose);
   header.append(title, close);
   const status = document.createElement("span");
-  status.className = `bt-gps-popup-status ${vehicleState(vehicle)}`;
-  status.textContent = vehicleLabels[vehicleState(vehicle)];
-  const fields = document.createElement("div");
-  fields.className = "bt-gps-popup-fields";
-  fields.append(
-    popupField("Pozicioni", timeLabel(vehicle.current_info?.moment)),
-    popupField("Sinkronizuar", timeLabel(vehicle.current_info?.last_sync)),
-    popupField("Koordinatat", hasPosition(vehicle) ? `${vehicle.current_info.lat.toFixed(4)}, ${vehicle.current_info.lng.toFixed(4)}` : "—"),
-  );
-  if (vehicle.current_info?.speed != null) fields.append(popupField("Shpejtësia", `${vehicle.current_info.speed} km/h`));
-  root.append(header, status, fields);
+  status.className = `bt-gps-popup-status ${state}`;
+  status.textContent = vehicleLabels[state];
+  const statusSection = popupSection("STATUS");
+  if (state === "offline" || state === "stale") statusSection.append(popupField("Offline since", timeLabel(info.last_sync || info.moment)));
+  else if (state === "stopped") statusSection.append(popupField("Engine off since", timeLabel(info.engine_since)));
+  else if (state === "moving" || state === "idling") statusSection.append(popupField("Engine on since", timeLabel(info.engine_since)));
+  if (state !== "offline" && state !== "stale") statusSection.append(popupField("Momenti", timeLabel(info.moment)));
+  statusSection.append(popupField("Shpejtësia", info.speed == null ? "—" : `${info.speed} km/h`));
+  statusSection.append(popupField("Modeli", ""));
+
+  const locationSection = popupSection("LOKACIONI");
+  locationSection.append(popupField("Adresa", address));
+  const coordinateRow = popupField("Koordinatat", hasPosition(vehicle) ? `${info.lat.toFixed(5)}, ${info.lng.toFixed(5)}` : "—");
+  coordinateRow.classList.add("bt-gps-popup-coordinates");
+  if (hasPosition(vehicle)) {
+    const streetView = document.createElement("a");
+    streetView.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(`${info.lat},${info.lng}`)}`;
+    streetView.target = "_blank";
+    streetView.rel = "noopener noreferrer";
+    streetView.textContent = "Street View";
+    coordinateRow.appendChild(streetView);
+  }
+  locationSection.append(coordinateRow, popupField("GPS satellites", info.satellites));
+  const signal = gpsSignal(info.pdop);
+  const signalRow = popupField("GPS signal", signal.text);
+  signalRow.classList.add(`bt-gps-signal-${signal.grade}`);
+  locationSection.append(signalRow);
+
+  const actions = document.createElement("nav");
+  actions.className = "bt-gps-popup-actions";
+  const plate = vehicle.license_plate || "";
+  const busLink = document.createElement("a");
+  busLink.href = `/autobusat?plate=${encodeURIComponent(plate)}&profile=1`;
+  busLink.addEventListener("click", (event) => { event.preventDefault(); navigate(busLink.getAttribute("href")); });
+  busLink.title = "Hap profilin e autobusit";
+  busLink.setAttribute("aria-label", "Hap profilin e autobusit");
+  busLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6 2 7"/><path d="M10 6h4"/><path d="m22 7-2-1"/><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M6 19v2"/><path d="M18 21v-2"/></svg>';
+  const fuelLink = document.createElement("a");
+  fuelLink.href = `/fuel/reports?plate=${encodeURIComponent(plate)}`;
+  fuelLink.addEventListener("click", (event) => { event.preventDefault(); navigate(fuelLink.getAttribute("href")); });
+  fuelLink.title = "Hap raportin e naftës për këtë autobus";
+  fuelLink.setAttribute("aria-label", "Hap raportin e naftës për këtë autobus");
+  fuelLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/></svg>';
+  actions.append(busLink, fuelLink);
+  root.append(header, status, statusSection, locationSection, actions);
   root.addEventListener("click", (event) => event.stopPropagation());
   return root;
 }
@@ -96,18 +150,25 @@ const stateLabels = { all: "Të gjitha", moving: "Në lëvizje", idling: "Në Ve
 const vehicleLabels = { moving: "Në lëvizje", idling: "Në Vend", stopped: "I ndalur", offline: "Pa sinjal", stale: "Pozicion i vjetër", missing: "Pa pozicion", unknown: "Status i panjohur" };
 
 export default function GpsPage() {
+  const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedDetail, setSelectedDetail] = useState(null);
+  const [selectedAddress, setSelectedAddress] = useState(null);
+  const addressCache = useRef(new Map());
+  const addressLookupVehicle = useRef(null);
   const [traffic, setTraffic] = useState(true);
   const [listOpen, setListOpen] = useState(false);
+  const [mapFullscreen, setMapFullscreen] = useState(false);
   const [error, setError] = useState("");
   const [mapError, setMapError] = useState(MAPS_KEY ? "" : "Shto GOOGLE_MAPS_API_KEY në konfigurimin lokal dhe rinis aplikacionin.");
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const mapElement = useRef(null);
+  const popupLayer = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
   const trafficLayer = useRef(null);
@@ -154,9 +215,62 @@ export default function GpsPage() {
 
   useEffect(() => { if (mapReady) trafficLayer.current?.setMap(traffic ? map.current : null); }, [mapReady, traffic]);
 
+  useEffect(() => {
+    if (!mapReady || !map.current) return;
+    const frame = requestAnimationFrame(() => window.google.maps.event.trigger(map.current, "resize"));
+    return () => cancelAnimationFrame(frame);
+  }, [mapFullscreen, mapReady]);
+
+  useEffect(() => {
+    if (!mapFullscreen) return;
+    const onEscape = (event) => { if (event.key === "Escape") setMapFullscreen(false); };
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [mapFullscreen]);
+
   const visible = useMemo(() => vehicles.filter((vehicle) => (filter === "all" || (filter === "offline" ? ["offline", "stale", "missing"].includes(vehicleState(vehicle)) : vehicleState(vehicle) === filter)) && `${vehicle.license_plate || ""} ${vehicle.vehicle_id}`.toLowerCase().includes(query.trim().toLowerCase())), [vehicles, filter, query]);
   const selected = vehicles.find((vehicle) => vehicle.vehicle_id === selectedId);
+  const selectedSatellites = selected?.current_info?.satellites;
+  const selectedPdop = selected?.current_info?.pdop;
+  const selectedLat = selected?.current_info?.lat;
+  const selectedLng = selected?.current_info?.lng;
+  const popupVehicle = useMemo(() => selected && selectedDetail?.vehicle_id === selectedId ? {
+    ...selected,
+    current_info: {
+      ...selected.current_info,
+      satellites: selectedSatellites ?? selectedDetail.current_info?.satellites,
+      pdop: selectedPdop ?? selectedDetail.current_info?.pdop,
+    },
+  } : selected, [selected, selectedDetail, selectedId, selectedSatellites, selectedPdop]);
   const counts = Object.fromEntries(["all", "moving", "idling", "stopped", "offline"].map((state) => [state, state === "all" ? vehicles.length : vehicles.filter((vehicle) => state === "offline" ? ["offline", "stale", "missing"].includes(vehicleState(vehicle)) : vehicleState(vehicle) === state).length]));
+
+  useEffect(() => {
+    if (selectedId == null || (selectedSatellites != null && selectedPdop != null)) return;
+    let active = true;
+    safefleetApi.vehicle(selectedId).then((detail) => { if (active) setSelectedDetail(detail); }).catch(() => {});
+    return () => { active = false; };
+  }, [selectedId, selectedSatellites, selectedPdop]);
+
+  useEffect(() => {
+    if (selectedId == null) { addressLookupVehicle.current = null; return; }
+    if (!mapReady || !Number.isFinite(selectedLat) || !Number.isFinite(selectedLng) || addressLookupVehicle.current === selectedId) return;
+    addressLookupVehicle.current = selectedId;
+    const cacheKey = `${selectedLat.toFixed(5)},${selectedLng.toFixed(5)}`;
+    const cached = addressCache.current.get(cacheKey);
+    if (cached) {
+      setSelectedAddress({ id: selectedId, key: cacheKey, text: cached });
+      return;
+    }
+    const geocoder = new window.google.maps.Geocoder();
+    geocoder.geocode({ location: { lat: selectedLat, lng: selectedLng } })
+      .then(({ results }) => {
+        if (addressLookupVehicle.current !== selectedId) return;
+        const text = results[0]?.formatted_address || "Adresa nuk u gjet";
+        addressCache.current.set(cacheKey, text);
+        setSelectedAddress({ id: selectedId, key: cacheKey, text });
+      })
+      .catch(() => { if (addressLookupVehicle.current === selectedId) setSelectedAddress({ id: selectedId, key: cacheKey, text: "Adresa nuk është e disponueshme" }); });
+  }, [mapReady, selectedId, selectedLat, selectedLng]);
 
   useEffect(() => {
     if (!mapReady || !map.current || previousListOpen.current === listOpen) return;
@@ -179,18 +293,24 @@ export default function GpsPage() {
   }, [listOpen, mapReady, selected, visible]);
 
   useEffect(() => {
-    if (!mapReady || !map.current || !selected || !hasPosition(selected) || !visible.some((vehicle) => vehicle.vehicle_id === selectedId)) return;
+    if (!mapReady || !map.current || !popupVehicle || !hasPosition(popupVehicle) || !visible.some((vehicle) => vehicle.vehicle_id === selectedId)) return;
     const maps = window.google.maps;
     const overlay = new maps.OverlayView();
-    const content = popupContent(selected, () => setSelectedId(null));
-    overlay.onAdd = () => { overlay.getPanes().floatPane.appendChild(content); maps.OverlayView.preventMapHitsAndGesturesFrom(content); };
+    const address = selectedAddress?.id === selectedId ? selectedAddress.text : "Duke kërkuar adresën…";
+    const content = popupContent(popupVehicle, address, () => setSelectedId(null), navigate);
+    const projectionAnchor = document.createElement("span");
+    overlay.onAdd = () => {
+      overlay.getPanes().floatPane.appendChild(projectionAnchor);
+      popupLayer.current?.appendChild(content);
+    };
     overlay.draw = () => {
-      const point = overlay.getProjection()?.fromLatLngToDivPixel(new maps.LatLng(selected.current_info.lat, selected.current_info.lng));
+      const point = overlay.getProjection()?.fromLatLngToContainerPixel(new maps.LatLng(popupVehicle.current_info.lat, popupVehicle.current_info.lng));
       if (!point || !map.current) return;
       const mapWidth = map.current.getDiv().clientWidth;
       const mapHeight = map.current.getDiv().clientHeight;
       const margin = 10;
       content.style.maxWidth = `${Math.max(0, mapWidth - margin * 2)}px`;
+      content.style.maxHeight = `${Math.max(0, mapHeight - margin * 2)}px`;
       const width = content.offsetWidth;
       const height = content.offsetHeight;
       const spaceBelow = mapHeight - point.y - 30;
@@ -202,10 +322,10 @@ export default function GpsPage() {
       content.style.left = `${left}px`;
       content.style.top = `${top}px`;
     };
-    overlay.onRemove = () => content.remove();
+    overlay.onRemove = () => { content.remove(); projectionAnchor.remove(); };
     overlay.setMap(map.current);
     return () => overlay.setMap(null);
-  }, [selected, selectedId, visible, mapReady]);
+  }, [popupVehicle, selectedId, selectedAddress, visible, mapReady, navigate]);
 
   useEffect(() => {
     if (selectedId == null) return;
@@ -249,7 +369,7 @@ export default function GpsPage() {
     setSelectedId(vehicle.vehicle_id);
     if (hasPosition(vehicle) && map.current) {
       map.current.panTo({ lat: vehicle.current_info.lat, lng: vehicle.current_info.lng });
-      if (map.current.getZoom() < 9) map.current.setZoom(9);
+      if (map.current.getZoom() < 13) map.current.setZoom(13);
     }
   }
   function fitAll() {
@@ -258,11 +378,11 @@ export default function GpsPage() {
     if (!bounds.isEmpty()) map.current.fitBounds(bounds, 70);
   }
 
-  return <div className="bt-page bt-gps-page">
+  return <div className={`bt-page bt-gps-page ${mapFullscreen ? "is-fullscreen" : ""}`}>
     <header className="bt-gps-header"><div><span className="bt-eyebrow">BASHKIM TOURS / GPS</span><h1>Flota në hartë</h1><p>Vendndodhja e automjeteve nga SafeFleet.</p></div><span className="bt-gps-sync"><span /> {lastUpdated ? `Përditësuar ${lastUpdated.toLocaleTimeString("sq-AL")}` : "Duke u lidhur…"}</span></header>
     {error && <div className="bt-gps-alert" role="alert"><WifiOff size={18}/>{error} {lastUpdated && "Po shfaqen të dhënat e fundit të marra."}</div>}
     <div className="bt-gps-stats" aria-label="Përmbledhje e automjeteve">{Object.entries(counts).map(([key, count]) => <button key={key} type="button" className={`bt-gps-stat ${filter === key ? "active" : ""}`} onClick={() => setFilter(key)} aria-pressed={filter === key}><span className={`bt-gps-stat-icon ${key}`}>{key === "offline" ? <WifiOff size={19}/> : key === "all" ? <BusFront size={19}/> : <span className="bt-gps-status-dot"/>}</span><span><small>{stateLabels[key]}</small><strong>{count}</strong></span></button>)}</div>
     <section className={`bt-gps-workspace ${listOpen ? "list-open" : "list-closed"}`} aria-label="Pamja e flotës"><aside id="bt-gps-vehicle-list" className="bt-gps-list-panel" aria-hidden={!listOpen}><div className="bt-gps-panel-head"><strong>FLOTA</strong><button type="button" className="bt-gps-icon-button" onClick={() => setListOpen(false)} aria-label="Mbyll listën"><PanelLeftClose size={18}/></button></div><label className="bt-gps-search"><Search size={18}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kërko targë ose ID" aria-label="Kërko automjet" /></label><div className="bt-gps-list-caption"><span>{stateLabels[filter]}</span><span>{visible.length} automjete</span></div><div className="bt-gps-vehicle-list">{loading ? <div className="bt-gps-no-results">Duke ngarkuar automjetet…</div> : visible.length ? visible.map((vehicle) => <button key={vehicle.vehicle_id} type="button" className={`bt-gps-vehicle ${selectedId === vehicle.vehicle_id ? "selected" : ""}`} onClick={() => focusVehicle(vehicle)}><span className={`bt-gps-vehicle-symbol ${vehicleState(vehicle)}`}><BusFront size={21}/></span><span className="bt-gps-vehicle-copy"><strong>{vehicle.license_plate || `Automjeti ${vehicle.vehicle_id}`}</strong><span><MapPin size={13}/>{!hasPosition(vehicle) ? "Pa koordinata" : `${vehicle.current_info.lat.toFixed(4)}, ${vehicle.current_info.lng.toFixed(4)}`}</span><small>{vehicle.current_info?.moment ? `Raportuar ${timeLabel(vehicle.current_info.moment)}` : `ID ${vehicle.vehicle_id}`}</small></span><span className="bt-gps-vehicle-meta"><i className={`bt-gps-status-dot ${vehicleState(vehicle)}`}/><small>{vehicleLabels[vehicleState(vehicle)] || "—"}</small></span></button>) : <div className="bt-gps-no-results">Nuk u gjet asnjë automjet.</div>}</div><div className="bt-gps-list-footer"><RefreshCw size={15}/> Përditësim automatik çdo 10 sekonda</div></aside>
-    <div className="bt-gps-map-panel"><div className="bt-gps-map-toolbar"><span className="bt-gps-map-badge"><MapPin size={15}/> Harta e flotës</span><div className="bt-gps-map-toolbar-right"><button type="button" className={`bt-gps-tool ${traffic ? "on" : ""}`} onClick={() => setTraffic((value) => !value)} aria-pressed={traffic}><Layers3 size={17}/> Trafiku <span>{traffic ? "Aktiv" : "Joaktiv"}</span></button><button type="button" className="bt-gps-tool" onClick={fitAll} disabled={!mapReady}><LocateFixed size={17}/> Shfaq të gjitha</button></div></div><div className="bt-gps-map bt-gps-google-map"><button type="button" className="bt-gps-list-map-toggle" onClick={() => setListOpen((open) => !open)} aria-controls="bt-gps-vehicle-list" aria-expanded={listOpen} aria-label={listOpen ? "Mbyll listën e automjeteve" : "Hap listën e automjeteve"} title={listOpen ? "Mbyll listën" : "Hap listën"}>{listOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button><div ref={mapElement} className="bt-gps-map-canvas" aria-label="Google Maps me pozicionet e automjeteve" onPointerDownCapture={() => { if (listOpen) setListOpen(false); }}/>{mapError && <div className="bt-gps-map-error" role="alert">{mapError}</div>}</div></div></section>
+    <div className="bt-gps-map-panel"><div className="bt-gps-map-toolbar"><span className="bt-gps-map-badge"><MapPin size={15}/> Harta e flotës</span><div className="bt-gps-map-toolbar-right"><button type="button" className={`bt-gps-tool ${traffic ? "on" : ""}`} onClick={() => setTraffic((value) => !value)} aria-pressed={traffic}><Layers3 size={17}/> Trafiku <span>{traffic ? "Aktiv" : "Joaktiv"}</span></button><button type="button" className="bt-gps-tool" onClick={fitAll} disabled={!mapReady}><LocateFixed size={17}/> Shfaq të gjitha</button><button type="button" className="bt-gps-tool bt-gps-pwa-fullscreen" onClick={() => { setListOpen(false); setMapFullscreen((value) => !value); }} aria-label={mapFullscreen ? "Dil nga pamja e plotë" : "Hap hartën në pamje të plotë"} title={mapFullscreen ? "Dil nga pamja e plotë" : "Pamje e plotë"}>{mapFullscreen ? <Minimize size={17}/> : <Expand size={17}/>}</button></div></div><div className="bt-gps-map bt-gps-google-map"><button type="button" className="bt-gps-list-map-toggle" onClick={() => setListOpen((open) => !open)} aria-controls="bt-gps-vehicle-list" aria-expanded={listOpen} aria-label={listOpen ? "Mbyll listën e automjeteve" : "Hap listën e automjeteve"} title={listOpen ? "Mbyll listën" : "Hap listën"}>{listOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button><div ref={mapElement} className="bt-gps-map-canvas" aria-label="Google Maps me pozicionet e automjeteve" onPointerDownCapture={() => { if (listOpen) setListOpen(false); }}/><div ref={popupLayer} className="bt-gps-popup-layer"/>{mapError && <div className="bt-gps-map-error" role="alert">{mapError}</div>}</div></div></section>
   </div>;
 }

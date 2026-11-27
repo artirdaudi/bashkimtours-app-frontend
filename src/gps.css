@@ -55,3 +55,40 @@
   .bt-gps-workspace.list-open .bt-gps-map-panel{left:340px}
   .bt-gps-workspace.list-open .bt-gps-list-panel{width:340px;box-shadow:none}
 }
+.bt-gps-vehicle-popup{width:285px;max-height:calc(100% - 20px);overflow:auto;padding:14px}
+.bt-gps-popup-section{margin-top:12px;padding-top:11px;border-top:1px solid #e8eef2}
+.bt-gps-popup-section h3{margin:0 0 8px;color:#668097;font-size:10px;font-weight:900;letter-spacing:.1em}
+.bt-gps-popup-section>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:5px 0;color:#29455e}
+.bt-gps-popup-section>div small{flex:none;color:#8194a5;font-size:10px}
+.bt-gps-popup-section>div strong{font-size:11px;text-align:right;overflow-wrap:anywhere}
+.bt-gps-popup-section .bt-gps-popup-coordinates{flex-wrap:wrap}
+.bt-gps-popup-coordinates a{margin-left:auto;color:#2675bb;font-size:10px;font-weight:800;text-decoration:none}
+.bt-gps-popup-coordinates a:hover{text-decoration:underline}
+.bt-gps-signal-good strong{color:#23945e}
+.bt-gps-signal-fair strong{color:#be7d20}
+.bt-gps-signal-weak strong{color:#c34f48}
+.bt-gps-signal-unknown strong{color:#8898a5}
+.bt-gps-popup-actions{display:flex;gap:8px;margin-top:12px;padding-top:11px;border-top:1px solid #e8eef2}
+.bt-gps-popup-actions a{display:grid;place-items:center;width:34px;height:32px;border:1px solid #d9e5ef;border-radius:7px;background:#f5f9fc;color:#346b9d}
+.bt-gps-popup-actions a:hover{background:#e9f2fa}
+.bt-gps-popup-actions svg{width:18px;height:18px}
+
+.bt-gps-popup-layer{position:absolute;inset:0;z-index:7;pointer-events:none}
+.bt-gps-popup-layer .bt-gps-vehicle-popup{pointer-events:auto}
+
+.bt-gps-pwa-fullscreen{display:none}
+html.bt-pwa-standalone .bt-gps-pwa-fullscreen{display:grid;place-items:center;width:36px;padding:0}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stats{gap:5px;margin-bottom:8px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stat{min-height:39px;gap:6px;padding:4px 7px;border-radius:8px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stat-icon{width:23px;height:23px;border-radius:6px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stat-icon svg{width:13px;height:13px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stat small{font-size:10px;line-height:1.1}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-stat strong{font-size:15px;line-height:1.1}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-map-toolbar{min-height:45px;padding:5px 8px;gap:5px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-map-toolbar-right{gap:5px}
+html.bt-pwa-standalone .bt-gps-page .bt-gps-tool{min-height:34px;padding:0 7px}
+html.bt-pwa-standalone .bt-gps-page.is-fullscreen .bt-gps-workspace{position:fixed;z-index:100;inset:0;display:block;width:100vw;height:100dvh;min-height:0;border:0;border-radius:0}
+html.bt-pwa-standalone .bt-gps-page.is-fullscreen .bt-gps-map-panel{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0}
+html.bt-pwa-standalone .bt-gps-page.is-fullscreen .bt-gps-map{flex:1;min-height:0}
+html.bt-pwa-standalone .bt-gps-page.is-fullscreen .bt-gps-list-panel{display:none}
+@media(max-width:580px){html.bt-pwa-standalone .bt-gps-page .bt-gps-stat{flex:1 1 calc(50% - 5px)}html.bt-pwa-standalone .bt-gps-page .bt-gps-map-badge{display:none}html.bt-pwa-standalone .bt-gps-page .bt-gps-map-toolbar-right{width:100%;justify-content:space-between}}

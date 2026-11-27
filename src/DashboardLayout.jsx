@@ -89,10 +89,9 @@ export default function DashboardLayout() {
             <NavLink to="/charters/payments" onClick={() => setOpen(false)}>Pagesat Charter</NavLink>
             <NavLink to="/charters/cash" onClick={() => setOpen(false)}>Arka</NavLink>
           </div>
-          <NavLink to="/fuel" className="bt-charter-nav-feature" onClick={() => setOpen(false)}>
+          <NavLink to="/fuel" onClick={() => setOpen(false)}>
             <Fuel />
             <span>Nafta</span>
-            <small className="bt-charter-nav-ribbon">NEW</small>
           </NavLink>
           <NavLink to="/gps" className="bt-charter-nav-feature bt-gps-nav-feature" onClick={() => setOpen(false)}>
             <Navigation />

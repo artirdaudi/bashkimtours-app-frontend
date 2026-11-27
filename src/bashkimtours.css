@@ -7985,3 +7985,8 @@ html.bt-pwa-standalone .bt-charter-form-modal :is(input, select, textarea) { box
 .bt-fr-consumption-bars button > small { width: 96px; overflow: hidden; color: #526b83; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .bt-fr-consumption-chart > p { margin: 10px 0 0; color: #718694; font-size: 11px; }
 .bt-fr-comparison-note { margin: -6px 0 14px; color: #637b90; font-size: 12px; }
+
+.bt-autobusat-profile-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.bt-autobusat-profile-list div{padding:10px;border:1px solid #e6edf2;border-radius:8px;background:#f9fbfd}
+.bt-autobusat-profile-list dt{color:#758b9d;font-size:11px}
+.bt-autobusat-profile-list dd{margin:4px 0 0;color:#1c3a50;font-size:13px;font-weight:700}
