@@ -25,11 +25,25 @@ const moduleMeta = {
   more: { title: "Të tjera", description: "Mjetet dhe cilësimet", icon: Menu },
 };
 const maarifPaths = new Set(moduleTabs.maarif.map(([path]) => path));
+const standaloneQuery = "(display-mode: standalone)";
+const isStandalone = () => window.matchMedia(standaloneQuery).matches || navigator.standalone === true;
+
+function useStandalone() {
+  const [standalone, setStandalone] = useState(isStandalone);
+  useEffect(() => {
+    const media = window.matchMedia(standaloneQuery);
+    const sync = () => setStandalone(isStandalone());
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return standalone;
+}
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const subnavRef = useRef(null);
+  const standalone = useStandalone();
   const inCharters = location.pathname === "/charters" || location.pathname.startsWith("/charters/");
   const inFuel = location.pathname === "/fuel" || location.pathname.startsWith("/fuel/");
   const module = location.pathname === "/income" ? "income" : inCharters ? "charters" : inFuel ? "fuel" : location.pathname === "/gps" ? "gps" : maarifPaths.has(location.pathname) ? "maarif" : "more";
@@ -38,7 +52,10 @@ export default function DashboardLayout() {
     if (module !== "fuel") return;
     subnavRef.current?.querySelector("a.active")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [location.pathname, module]);
-  const moduleIndex = { income: 0, maarif: 1, charters: 2, fuel: 3, gps: 4, more: 4 }[module];
+  // In the installed PWA the bottom nav shows GPS in place of Charterët; Charterët stays reachable from "Më shumë".
+  const moduleIndex = (standalone
+    ? { income: 0, maarif: 1, gps: 2, fuel: 3, charters: 4, more: 4 }
+    : { income: 0, maarif: 1, charters: 2, fuel: 3, gps: 4, more: 4 })[module];
   const activeModuleMeta = location.pathname === "/autobusat" ? { title: "Autobusët", description: "Regjistri i autobusëve", icon: Bus }
     : location.pathname === "/shoferat" ? { title: "Shoferat dhe Staff", description: "Shoferët dhe personeli", icon: UsersRound }
     : location.pathname.startsWith("/settings/") || location.pathname === "/messages" ? { title: "Cilësimet", description: "Llogaritë dhe konfigurimi", icon: Settings }
@@ -171,9 +188,11 @@ export default function DashboardLayout() {
         <span className="bt-mobile-nav-indicator" aria-hidden="true" />
         <NavLink to="/income" className={module === "income" ? "active" : ""} onClick={() => setOpen(false)}><Banknote /><span>Të hyrat</span></NavLink>
         <NavLink to="/students" className={module === "maarif" ? "active" : ""} onClick={() => setOpen(false)}><UsersRound /><span>Maarif</span></NavLink>
-        <NavLink to="/charters" className={module === "charters" ? "active" : ""} onClick={() => setOpen(false)}><Route /><span>Charterët</span></NavLink>
+        {standalone
+          ? <NavLink to="/gps" className={module === "gps" ? "active" : ""} onClick={() => setOpen(false)}><Navigation /><span>GPS</span></NavLink>
+          : <NavLink to="/charters" className={module === "charters" ? "active" : ""} onClick={() => setOpen(false)}><Route /><span>Charterët</span></NavLink>}
         <NavLink to="/fuel" className={module === "fuel" ? "active" : ""} onClick={() => setOpen(false)}><Fuel /><span>Nafta</span></NavLink>
-        <button type="button" className={open || module === "more" ? "active" : ""} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Më shumë"><Menu /><span>Më shumë</span></button>
+        <button type="button" className={open || module === "more" || (standalone ? module === "charters" : module === "gps") ? "active" : ""} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Më shumë"><Menu /><span>Më shumë</span></button>
       </nav>
     </div>
   );
