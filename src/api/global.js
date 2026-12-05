@@ -167,4 +167,12 @@ export const safefleetApi = {
   vehicle: (id) => api(`/safefleet/vehicles/${id}`),
   presences: (id, params) => api(`/safefleet/vehicles/${id}/presences${query(params)}`),
   journeys: (id, params) => api(`/safefleet/vehicles/${id}/journeys${query(params)}`),
+  pois: () => api("/safefleet/pois"),
+  poi: (id) => api(`/safefleet/pois/${id}`),
+  createPoi: (body) => api("/safefleet/fleets/mine/pois", { method: "POST", body: JSON.stringify(body) }),
+  deletePoi: (id) => api(`/safefleet/pois/${id}`, { method: "DELETE" }),
+  rois: () => api("/safefleet/rois"),
+  roi: (id) => api(`/safefleet/rois/${id}`),
+  createRoi: (body) => api("/safefleet/fleets/mine/rois", { method: "POST", body: JSON.stringify(body) }),
+  deleteRoi: (id) => api(`/safefleet/rois/${id}`, { method: "DELETE" }),
 };

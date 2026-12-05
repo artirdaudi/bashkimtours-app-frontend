@@ -20,6 +20,7 @@ import FuelStaffVehiclesPage from "./FuelStaffVehiclesPage";
 import FuelTabs from "./FuelTabs";
 import GpsPage from "./GpsPage";
 import GpsTabs from "./GpsTabs";
+import GpsPlacesPage from "./GpsPlacesPage";
 import ShoferatPage from "./ShoferatPage";
 import AutobusatPage from "./AutobusatPage";
 import ChartersPage from "./ChartersPage";
@@ -101,6 +102,8 @@ export default function BashkimToursApp() {
         <Route path="gps" element={<GpsTabs />}>
           <Route index element={<GpsPage />} />
           <Route path="trajectory" element={<GpsPage trajectory />} />
+          <Route path="pois" element={<GpsPlacesPage kind="poi" />} />
+          <Route path="rois" element={<GpsPlacesPage kind="roi" />} />
         </Route>
         <Route path="fuel" element={<FuelTabs />}>
           <Route path="ledger" element={<FuelLedgerPage />} />

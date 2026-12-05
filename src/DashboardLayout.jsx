@@ -1,4 +1,4 @@
-import { Banknote, BarChart3, BellRing, Bus, CalendarDays, CarFront, ChevronDown, Contact, CreditCard, FileText, Fuel, LogOut, MapPin, Menu, Navigation, Route, ScanLine, Settings, ShieldCheck, UserCircle, UsersRound, Wallet, X } from "lucide-react";
+import { Banknote, BarChart3, BellRing, Bus, CalendarDays, CarFront, ChevronDown, Contact, CreditCard, FileText, Fuel, LogOut, MapPin, MapPinned, Menu, Navigation, Pentagon, Route, ScanLine, Settings, ShieldCheck, UserCircle, UsersRound, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { logout as endSession } from "./auth";
@@ -12,7 +12,7 @@ const moduleTabs = {
   maarif: [["/students", UsersRound, "Nxënësit"], ["/payments", CreditCard, "Pagesat"], ["/arka", Wallet, "Arka"], ["/vehicles", Bus, "Automjetet"], ["/drivers", UsersRound, "Shoferët"], ["/areas", MapPin, "Zonat"], ["/calendar", CalendarDays, "Kalendari"], ["/cards", Contact, "Kartelat"], ["/debts", FileText, "Borxhet"], ["/followup-rules", Settings, "Rregullat"], ["/skano", ScanLine, "Skano"]],
   charters: [["/charters", Route, "Rezervimet"], ["/charters/payments", CreditCard, "Pagesat"], ["/charters/cash", Wallet, "Arka"]],
   fuel: [["/fuel/reports", BarChart3, "Raportet"], ["/fuel", Fuel, "Nafta"], ["/fuel/customer-management", UsersRound, "Klientët e jashtëm"], ["/fuel/suppliers", FuelTruckIcon, "Furnitorët"], ["/fuel/refuelling-locations", MapPin, "Lokacionet e furnizimit"], ["/fuel/staff-vehicles", CarFront, "Automjetet e stafit"]],
-  gps: [],
+  gps: [["/gps", MapPin, "Pozicionet"], ["/gps/trajectory", Route, "Trajektorja"], ["/gps/pois", MapPinned, "Pikat e interesit"], ["/gps/rois", Pentagon, "Zonat e interesit"]],
   more: [],
 };
 const settingsTabs = [["/settings/accounts-roles", ShieldCheck, "Llogaritë dhe rolet"], ["/settings/cash-registers", Wallet, "Arkat"], ["/settings/document-types", FileText, "Llojet e dokumentave"], ["/messages", BellRing, "Mesazhet"]];
