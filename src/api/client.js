@@ -33,7 +33,10 @@ async function request(path, options) {
           ...options.headers,
         },
       });
-    } catch { throw new Error("Nuk mund të lidhemi me serverin."); }
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      throw new Error("Nuk mund të lidhemi me serverin.", { cause: error });
+    }
   };
   const usedToken = getToken();
   let response = await send(usedToken);

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScanLine } from 'lucide-react';
+import { taxReturnApi } from './api';
+import TaxReturnResults from './TaxReturnResults';
 import { loadOpenCv, detectDocument, createStabilityGate, processDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
@@ -113,10 +115,45 @@ function DocumentScanner({ onConfirm, onClose }) {
 export default function TaxReturnPage() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [file, setFile] = useState(null), [url, setUrl] = useState('');
+  const [result, setResult] = useState(null), [requestStatus, setRequestStatus] = useState('idle');
+  const [requestError, setRequestError] = useState(''), [seconds, setSeconds] = useState(0);
+  const requestRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  return <div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary" onClick={() => setScannerOpen(true)}><ScanLine size={18} /> Skano</button></header>
-    {scannerOpen ? <DocumentScanner onClose={() => setScannerOpen(false)} onConfirm={(result) => { setFile(result); setUrl(URL.createObjectURL(result)); setScannerOpen(false); }} />
-      : file ? <section className="bt-tax-card"><h2>Skanimi i konfirmuar</h2><img src={url} alt="Fatura e skanuar" /><p>{file.name} · {Math.round(file.size / 1024)} KB</p></section>
+  useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); }, []);
+  const extract = async (image) => {
+    if (requestRef.current) return;
+    const controller = new AbortController(); requestRef.current = controller;
+    const started = performance.now();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    setRequestStatus('loading'); setRequestError(''); setResult(null);
+    try {
+      const response = await taxReturnApi.scanInvoice(image, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setSeconds((performance.now() - started) / 1000);
+      setResult(response); setRequestStatus('success');
+    } catch (cause) {
+      if (controller.signal.aborted && requestRef.current !== controller) return;
+      const messages = {
+        400: 'Fotografia është bosh ose e pavlefshme. Skanoni faturën përsëri.',
+        401: 'Sesioni ka skaduar. Hyni përsëri dhe provoni kërkesën.',
+        403: 'Nuk keni leje për këtë veprim.',
+        413: 'Fotografia tejkalon kufirin prej 10 MB.',
+        415: 'Formati i fotografisë nuk mbështetet. Përdorni JPEG, PNG ose WebP.',
+        500: 'Serveri nuk mund ta përpunonte faturën. Provoni përsëri.',
+        502: 'Shërbimi nuk është i disponueshëm për momentin. Provoni përsëri.',
+      };
+      setRequestError(controller.signal.aborted ? 'Kërkesa zgjati më shumë se 60 sekonda. Provoni përsëri.' : messages[cause.status] || cause.message || 'Kërkesa dështoi. Provoni përsëri.');
+      setRequestStatus('error');
+    } finally { clearTimeout(timeout); if (requestRef.current === controller) requestRef.current = null; }
+  };
+  const confirmScan = (image) => {
+    setFile(image); setUrl(URL.createObjectURL(image)); setScannerOpen(false);
+    void extract(image);
+  };
+  const scanAnother = () => { setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
+  return <div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => setScannerOpen(true)}><ScanLine size={18} /> Skano</button></header>
+    {scannerOpen ? <DocumentScanner onClose={() => setScannerOpen(false)} onConfirm={confirmScan} />
+      : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={requestStatus} error={requestError} seconds={seconds} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
 }
