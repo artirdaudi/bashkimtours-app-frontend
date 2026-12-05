@@ -117,22 +117,27 @@ export default function TaxReturnPage() {
   const [file, setFile] = useState(null), [url, setUrl] = useState('');
   const [result, setResult] = useState(null), [requestStatus, setRequestStatus] = useState('idle');
   const [requestError, setRequestError] = useState(''), [seconds, setSeconds] = useState(0);
-  const requestRef = useRef(null);
+  const requestRef = useRef(null), timerRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); }, []);
+  useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); clearInterval(timerRef.current); }, []);
   const extract = async (image) => {
     if (requestRef.current) return;
     const controller = new AbortController(); requestRef.current = controller;
-    const started = performance.now();
+    setRequestStatus('loading'); setRequestError(''); setResult(null); setSeconds(0);
     const timeout = setTimeout(() => controller.abort(), 60000);
-    setRequestStatus('loading'); setRequestError(''); setResult(null);
+    const started = performance.now();
     try {
-      const response = await taxReturnApi.scanInvoice(image, { signal: controller.signal });
+      const pending = taxReturnApi.scanInvoice(image, { signal: controller.signal });
+      timerRef.current = setInterval(() => setSeconds((performance.now() - started) / 1000), 100);
+      const response = await pending;
+      const elapsed = (performance.now() - started) / 1000;
       if (controller.signal.aborted) return;
-      setSeconds((performance.now() - started) / 1000);
+      setSeconds(elapsed);
       setResult(response); setRequestStatus('success');
     } catch (cause) {
+      const elapsed = (performance.now() - started) / 1000;
       if (controller.signal.aborted && requestRef.current !== controller) return;
+      setSeconds(elapsed);
       const messages = {
         400: 'Fotografia është bosh ose e pavlefshme. Skanoni faturën përsëri.',
         401: 'Sesioni ka skaduar. Hyni përsëri dhe provoni kërkesën.',
@@ -144,7 +149,7 @@ export default function TaxReturnPage() {
       };
       setRequestError(controller.signal.aborted ? 'Kërkesa zgjati më shumë se 60 sekonda. Provoni përsëri.' : messages[cause.status] || cause.message || 'Kërkesa dështoi. Provoni përsëri.');
       setRequestStatus('error');
-    } finally { clearTimeout(timeout); if (requestRef.current === controller) requestRef.current = null; }
+    } finally { clearTimeout(timeout); clearInterval(timerRef.current); timerRef.current = null; if (requestRef.current === controller) requestRef.current = null; }
   };
   const confirmScan = (image) => {
     setFile(image); setUrl(URL.createObjectURL(image)); setScannerOpen(false);

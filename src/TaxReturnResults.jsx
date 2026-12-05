@@ -29,12 +29,12 @@ export default function TaxReturnResults({ file, imageUrl, result, status, error
     catch { setCopyMessage('JSON nuk mund të kopjohej.'); }
   };
   return <div className="bt-tax-results">
-    <section className="bt-tax-image-panel"><h2>Fatura e skanuar</h2><img src={imageUrl} alt="Fatura e skanuar dhe e dërguar në API" /><p>Madhësia e dërguar: {(file.size / 1024 / 1024).toFixed(2)} MB</p></section>
+    <section className="bt-tax-image-panel"><h2>Fatura e skanuar</h2><img src={imageUrl} alt="Fatura e skanuar dhe e dërguar në API" /><div className="bt-tax-image-meta"><p>Madhësia e dërguar: {(file.size / 1024 / 1024).toFixed(2)} MB</p><p>Koha e përpunimit: {seconds.toFixed(2)} s</p></div></section>
     <section className="bt-tax-data-panel" aria-live="polite">
       <h2>Rezultati i ekstraktimit</h2>
       {status === 'loading' && <p className="bt-tax-loading" role="status">Processing invoice…</p>}
       {status === 'error' && <p className="bt-inline-error" role="alert">{error}</p>}
-      {status === 'success' && <><p className="bt-tax-timing">Koha e kërkesës: {seconds.toFixed(2)} sekonda</p><ResultValue value={result} /><details className="bt-tax-raw"><summary>Raw JSON response</summary><pre>{JSON.stringify(result, null, 2)}</pre></details><button type="button" className="bt-btn-secondary" onClick={copyJson}>Copy JSON</button>{copyMessage && <span className="bt-tax-copy-message" role="status">{copyMessage}</span>}</>}
+      {status === 'success' && <><ResultValue value={result} /><details className="bt-tax-raw"><summary>Raw JSON response</summary><pre>{JSON.stringify(result, null, 2)}</pre></details><button type="button" className="bt-btn-secondary" onClick={copyJson}>Copy JSON</button>{copyMessage && <span className="bt-tax-copy-message" role="status">{copyMessage}</span>}</>}
       <div className="bt-tax-result-actions"><button type="button" className="bt-btn-secondary" disabled={status === 'loading'} onClick={onRetry}>Përsërit ekstraktimin</button><button type="button" className="bt-btn-primary" disabled={status === 'loading'} onClick={onScanAnother}>Skano faturë tjetër</button></div>
     </section>
   </div>;
