@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
@@ -191,7 +192,7 @@ export default function TaxReturnPage() {
   const retake = () => { cancelExtraction(); setScannerHadCapture(false); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
   const scanAnother = () => { setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
   return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>
-    {scannerOpen ? <DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />
+    {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
       : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={requestStatus} error={requestError} seconds={seconds} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
