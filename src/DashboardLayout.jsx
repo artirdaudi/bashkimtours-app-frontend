@@ -86,6 +86,11 @@ export default function DashboardLayout() {
       <aside className={`bt-sidebar bt-sidebar-new ${open ? "open" : ""}`}>
         <img className="bt-sidebar-logo" src={logo} alt="Bashkim Tours" />
         <nav className="bt-nav">
+          <NavLink to="/income" onClick={() => setOpen(false)}>
+            <Banknote />
+            <span>Të hyrat</span>
+          </NavLink>
+          <hr className="bt-nav-separator" />
           <NavLink to="/students" onClick={() => setOpen(false)}>
             <img className="bt-menu-logo" src={maarifLogo} alt="" />
             <span>Maarif</span>
@@ -106,6 +111,7 @@ export default function DashboardLayout() {
             <NavLink to="/charters/payments" onClick={() => setOpen(false)}>Pagesat Charter</NavLink>
             <NavLink to="/charters/cash" onClick={() => setOpen(false)}>Arka</NavLink>
           </div>
+          <hr className="bt-nav-separator" />
           <NavLink to="/fuel" onClick={() => setOpen(false)}>
             <Fuel />
             <span>Nafta</span>
@@ -115,10 +121,7 @@ export default function DashboardLayout() {
             <span>GPS</span>
             <small className="bt-charter-nav-ribbon bt-gps-nav-ribbon">NEW</small>
           </NavLink>
-          <NavLink to="/income" onClick={() => setOpen(false)}>
-            <Banknote />
-            <span>Të hyrat</span>
-          </NavLink>
+          <hr className="bt-nav-separator" />
           <NavLink to="/autobusat" onClick={() => setOpen(false)}>
             <Bus />
             <span>Autobusët</span>
@@ -127,6 +130,7 @@ export default function DashboardLayout() {
             <UsersRound />
             <span>Shoferat dhe Staff</span>
           </NavLink>
+          <hr className="bt-nav-separator" />
           <NavLink className="bt-pwa-settings-link" to="/settings/accounts-roles" onClick={() => setOpen(false)}><Settings /><span>Cilësimet</span></NavLink>
           <div className="bt-settings-group">
             <button
@@ -162,6 +166,7 @@ export default function DashboardLayout() {
               </div>
             )}
           </div>
+          <hr className="bt-nav-separator" />
           <NavLink to="/account" onClick={() => setOpen(false)}>
             <UserCircle />
             <span>Llogaria Ime</span>
