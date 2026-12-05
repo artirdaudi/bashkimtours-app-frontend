@@ -77,7 +77,6 @@ export default function AcademicCalendarPage() {
     <div className="bt-page bt-ops-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Kalendari akademik</h1>
           <p>Vitet, semestrat dhe muajt akademikë.</p>
         </div>

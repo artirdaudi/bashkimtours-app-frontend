@@ -55,7 +55,7 @@ export default function FuelCustomerManagementPage() {
   };
 
   return <div className="bt-page bt-ops-page bt-fuel-customer-management-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">Bashkim Tours · Nafta</span><h1>Klientët e jashtëm</h1><p>Regjistro dhe përditëso klientët që furnizohen nga rezervari.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setForm({ ...emptyCustomer }); setError(""); }}><Plus size={18} /> Shto klient</button></header>
+    <header className="bt-page-header"><div><h1>Klientët e jashtëm</h1><p>Regjistro dhe përditëso klientët që furnizohen nga rezervari.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setForm({ ...emptyCustomer }); setError(""); }}><Plus size={18} /> Shto klient</button></header>
     <div className="bt-fuel-customer-management-filters"><label><span>Kërko klientin</span><span className="bt-fuel-customer-management-search"><Search size={17} aria-hidden="true" /><input type="search" placeholder="Targë, emër ose telefon…" value={search} onChange={(event) => setSearch(event.target.value)} /></span></label><div className="bt-fuel-customer-management-status" role="group" aria-label="Filtro sipas statusit">{[["", "Të gjithë"], ["true", "Aktivë"], ["false", "Joaktivë"]].map(([value, label]) => <button key={value} type="button" className={status === value ? "active" : ""} aria-pressed={status === value} onClick={() => setStatus(value)}>{label}</button>)}</div></div>
     {message && <p className={warning ? "bt-inline-error" : "bt-fuel-success"} role="status">{message}</p>}
     {error && !form && <p className="bt-inline-error" role="alert">{error} <button type="button" onClick={loadCustomers}>Provo përsëri</button></p>}

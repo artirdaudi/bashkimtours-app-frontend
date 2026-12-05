@@ -503,7 +503,6 @@ function Page({ title, subtitle, action, children }) {
     <div className="bt-page bt-ops-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>

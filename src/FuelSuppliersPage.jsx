@@ -70,7 +70,7 @@ export default function FuelSuppliersPage() {
   };
 
   return <div className="bt-page bt-ops-page bt-fuel-suppliers-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">Bashkim Tours · Nafta</span><h1>Furnitorët</h1><p>Lista e furnitorëve të karburantit dhe të dhënat e kontaktit.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setForm({ id: null, name: "", phone: "" }); setError(""); }}><Plus size={18} /> Shto furnitor</button></header>
+    <header className="bt-page-header"><div><h1>Furnitorët</h1><p>Lista e furnitorëve të karburantit dhe të dhënat e kontaktit.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setForm({ id: null, name: "", phone: "" }); setError(""); }}><Plus size={18} /> Shto furnitor</button></header>
     <form className="bt-fuel-supplier-search" onSubmit={(event) => { event.preventDefault(); setPage(0); setName(search.trim()); }}><Search size={18} aria-hidden="true" /><input aria-label="Kërko furnitor sipas emrit" placeholder="Kërko sipas emrit" value={search} onChange={(event) => setSearch(event.target.value)} /><button type="submit" className="bt-btn-secondary">Kërko</button></form>
     {error && !form && <p className="bt-inline-error" role="alert">{error}</p>}
     {loading && <p>Duke ngarkuar furnitorët…</p>}

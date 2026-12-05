@@ -248,7 +248,6 @@ export default function IncomePage() {
     <div className="bt-page bt-ops-page bt-finance-page">
       <header className="bt-finance-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Financa</span>
           <h1>Të hyrat</h1>
           <p>
             Përmbledhja e të hyrave në EUR nga Maarif dhe Charterët, e organizuar

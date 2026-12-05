@@ -203,7 +203,7 @@ export default function AccountsRolesPage() {
 
   return <div className="bt-page bt-ops-page bt-accounts-roles-page">
     <header className="bt-page-header">
-      <div><span className="bt-eyebrow">Settings</span><h1>Llogaritë dhe rolet</h1><p>Menaxhimi i përdoruesve dhe roleve të sistemit.</p></div>
+      <div><h1>Llogaritë dhe rolet</h1><p>Menaxhimi i përdoruesve dhe roleve të sistemit.</p></div>
       <button type="button" className="bt-btn-primary" onClick={() => tab === "roles" ? openRole() : openUser()}><Plus size={18} /> {tab === "roles" ? "Shto rol" : "Shto llogari"}</button>
     </header>
 

@@ -224,7 +224,7 @@ export default function FuelExternalCustomersPage() {
   };
 
   return <div className="bt-page bt-ops-page bt-fuel-customers-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">Bashkim Tours · Nafta</span><h1>Klientët e jashtëm</h1><p>Menaxho klientët, furnizimet dhe detyrimet e tyre.</p></div>{tab === "customers" && <button type="button" className="bt-btn-primary" onClick={() => { setCustomerForm({ ...emptyCustomer }); setCustomerError(""); }}><Plus size={18} /> Shto klient</button>}</header>
+    <header className="bt-page-header"><div><h1>Klientët e jashtëm</h1><p>Menaxho klientët, furnizimet dhe detyrimet e tyre.</p></div>{tab === "customers" && <button type="button" className="bt-btn-primary" onClick={() => { setCustomerForm({ ...emptyCustomer }); setCustomerError(""); }}><Plus size={18} /> Shto klient</button>}</header>
     <div className="bt-fuel-customer-tabs" role="tablist" aria-label="Klientët e jashtëm"><button type="button" role="tab" id="bt-fuel-transactions-tab" aria-controls="bt-fuel-transactions-panel" aria-selected={tab === "transactions"} className={tab === "transactions" ? "active" : ""} onClick={() => setTab("transactions")}>Transaksionet</button><button type="button" role="tab" id="bt-fuel-customers-tab" aria-controls="bt-fuel-customers-panel" aria-selected={tab === "customers"} className={tab === "customers" ? "active" : ""} onClick={() => setTab("customers")}>Klientët</button></div>
 
     {tab === "transactions" && <section id="bt-fuel-transactions-panel" role="tabpanel" aria-labelledby="bt-fuel-transactions-tab" className="bt-fuel-external-transactions">

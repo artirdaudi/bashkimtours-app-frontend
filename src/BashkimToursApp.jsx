@@ -118,7 +118,7 @@ export default function BashkimToursApp() {
         <Route path="charters" element={<CharterTabs />}>
           <Route index element={<ChartersPage />} />
           <Route path="payments" element={<CharterFinancePage />} />
-          <Route path="cash" element={<MaarifCashPage registerType="EXCURSION" moduleLabel="Charterët" />} />
+          <Route path="cash" element={<MaarifCashPage registerType="EXCURSION" />} />
         </Route>
         <Route path="messages" element={<MessagesPage />} />
         <Route path="settings/accounts-roles" element={<AccountsRolesPage />} />

@@ -165,7 +165,7 @@ export default function AutobusatPage() {
   }
 
   return <div className="bt-page bt-shoferat-page bt-autobusat-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">Bashkim Tours</span><h1>Autobusët</h1><p>Regjistri i autobusëve.</p></div><div className="bt-shoferat-header-actions"><button type="button" className="bt-btn-secondary" onClick={() => { setInactiveOffset(0); setInactiveLoading(true); setShowInactive(true); }}><Bus size={18} /> Autobusët joaktivë</button><button type="button" className="bt-btn-primary" onClick={() => openForm()}><Plus size={18} /> Shto autobus</button></div></header>
+    <header className="bt-page-header"><div><h1>Autobusët</h1><p>Regjistri i autobusëve.</p></div><div className="bt-shoferat-header-actions"><button type="button" className="bt-btn-secondary" onClick={() => { setInactiveOffset(0); setInactiveLoading(true); setShowInactive(true); }}><Bus size={18} /> Autobusët joaktivë</button><button type="button" className="bt-btn-primary" onClick={() => openForm()}><Plus size={18} /> Shto autobus</button></div></header>
     <div className="bt-shoferat-notice" role="note">Faqja ende është në përpunim.</div>
     <div className="bt-accounts-tabs" role="tablist" aria-label="Regjistrat e autobusëve">
       <button type="button" role="tab" aria-selected={tab === "autobusi"} className={tab === "autobusi" ? "active" : ""} onClick={() => chooseTab("autobusi")}>Autobusi</button>

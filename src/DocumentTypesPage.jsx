@@ -64,7 +64,7 @@ export default function DocumentTypesPage() {
 
   return <div className="bt-page bt-ops-page bt-accounts-roles-page bt-document-types-page">
     <header className="bt-page-header">
-      <div><span className="bt-eyebrow">Settings</span><h1>Llojet e Dokumentave</h1><p>Menaxhimi i llojeve të dokumenteve.</p></div>
+      <div><h1>Llojet e Dokumentave</h1><p>Menaxhimi i llojeve të dokumenteve.</p></div>
       <button type="button" className="bt-btn-primary" onClick={() => openForm()}><Plus size={18} /> Shto lloj dokumenti</button>
     </header>
     <Link className="bt-document-types-back" to="/shoferat">← Shoferat dhe Staff</Link>

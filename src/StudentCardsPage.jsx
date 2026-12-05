@@ -211,7 +211,7 @@ export default function StudentCardsPage() {
   return (
     <div className="bt-page bt-cards-page">
       <div className="bt-page-header">
-        <div><span className="bt-eyebrow">Maarif</span><h1>Kartelat e nxënësve</h1><p>Preview, QR dhe shkarkim i kartelave si imazh ose PDF A4.</p></div>
+        <div><h1>Kartelat e nxënësve</h1><p>Preview, QR dhe shkarkim i kartelave si imazh ose PDF A4.</p></div>
         <button className="bt-btn-primary" onClick={downloadAll} disabled={Boolean(downloading) || !qrReady}>
           <Images size={17} /> {downloading ? `Duke përgatitur ${downloading === "all" ? "..." : downloading}` : !qrReady && shown.length ? "Duke krijuar QR..." : `Shkarko ZIP (${shown.length})`}
         </button>

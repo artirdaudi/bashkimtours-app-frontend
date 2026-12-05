@@ -860,7 +860,6 @@ export default function StudentsPage() {
 
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Nxënësit</h1>
           <p>Çmimet, zonat, transporti dhe detyrimet mujore.</p>
         </div>

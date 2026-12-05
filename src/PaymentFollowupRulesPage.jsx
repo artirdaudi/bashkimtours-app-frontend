@@ -81,7 +81,6 @@ export default function PaymentFollowupRulesPage({ onSaved }) {
     <div className="bt-page bt-ops-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Rregullat e pagesave</h1>
           <p>Konfigurimi i vonesës dhe mesazhit automatik për pagesat.</p>
         </div>

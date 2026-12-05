@@ -236,7 +236,7 @@ function SessionPrintSheet({ session, registerType = "MAARIF" }) {
   </div>;
 }
 
-export default function MaarifCashPage({ registerType = "MAARIF", moduleLabel = "Maarif" }) {
+export default function MaarifCashPage({ registerType = "MAARIF" }) {
   const [me, setMe] = useState(null);
   const [registers, setRegisters] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -422,7 +422,7 @@ export default function MaarifCashPage({ registerType = "MAARIF", moduleLabel = 
   }
 
   return <div className="bt-page bt-ops-page bt-maarif-cash-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">{moduleLabel}</span><h1>Arka</h1><p>Balanci dhe sesionet ditore të arkës.</p></div></header>
+    <header className="bt-page-header"><div><h1>Arka</h1><p>Balanci dhe sesionet ditore të arkës.</p></div></header>
     {error && !action && <p className="bt-inline-error" role="alert">{error}</p>}
     {loading && <p className="bt-accounts-state" role="status"><RefreshCw className="bt-spin" /> Duke ngarkuar…</p>}
     {!loading && !me?.cash_register_assignments?.some((assignment) => assignment.register_type === registerType) && selectedId == null && <>

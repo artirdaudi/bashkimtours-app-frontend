@@ -91,7 +91,6 @@ export default function VehiclesManagementPage() {
     <div className="bt-page bt-ops-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Automjetet</h1>
           <p>Krijimi i automjeteve dhe caktimi i shoferëve.</p>
         </div>

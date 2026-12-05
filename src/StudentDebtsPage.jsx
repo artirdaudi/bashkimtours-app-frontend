@@ -92,7 +92,6 @@ export default function StudentDebtsPage() {
     <div className="bt-page bt-ops-page bt-debts-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Borxhet</h1>
           <p>Të gjithë nxënësit me muaj të papaguar deri në muajin aktual.</p>
         </div>

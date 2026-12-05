@@ -147,7 +147,6 @@ export default function MessagesPage() {
     <div className="bt-page bt-messages-page">
       <header className="bt-page-header bt-messages-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours</span>
           <h1>Whatsapp Messages</h1>
           <p>Mesazhet WhatsApp dhe automatizimet sipas shërbimit.</p>
         </div>

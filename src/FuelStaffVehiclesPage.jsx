@@ -35,7 +35,7 @@ export default function FuelStaffVehiclesPage() {
   };
 
   return <div className="bt-page bt-ops-page bt-fuel-staff-page">
-    <header className="bt-page-header"><div><span className="bt-eyebrow">Bashkim Tours · Nafta</span><h1>Automjetet e stafit</h1><p>Menaxho automjetet e stafit që furnizohen me naftë.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setError(""); setForm({ ...emptyForm }); }}><Plus size={18} /> Shto automjet</button></header>
+    <header className="bt-page-header"><div><h1>Automjetet e stafit</h1><p>Menaxho automjetet e stafit që furnizohen me naftë.</p></div><button type="button" className="bt-btn-primary" onClick={() => { setError(""); setForm({ ...emptyForm }); }}><Plus size={18} /> Shto automjet</button></header>
     <form className="bt-fuel-supplier-search" onSubmit={(event) => { event.preventDefault(); setAppliedSearch(search.trim()); }}><Search size={18} aria-hidden="true" /><input type="search" aria-label="Kërko sipas targës ose pronarit" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Kërko sipas targës ose pronarit" /><button type="submit" className="bt-btn-secondary">Kërko</button></form>
     {error && <p className="bt-inline-error" role="alert">{error} {!form && <button type="button" onClick={load}>Provo përsëri</button>}</p>}
     {loading && <p role="status">Duke ngarkuar automjetet…</p>}

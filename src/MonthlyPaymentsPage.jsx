@@ -218,7 +218,6 @@ export default function MonthlyPaymentsPage() {
     <div className="bt-page bt-ops-page bt-payments-page">
       <header className="bt-page-header">
         <div>
-          <span className="bt-eyebrow">Bashkim Tours · Maarif</span>
           <h1>Pagesat</h1>
           <p>Pagesat ditore, mujore dhe vjetore të ndara sipas zyrës.</p>
         </div>

@@ -98,7 +98,7 @@ export default function CashRegistersPage() {
 
   return <div className="bt-page bt-ops-page bt-accounts-roles-page">
     <header className="bt-page-header">
-      <div><span className="bt-eyebrow">Settings</span><h1>Arkat</h1><p>Menaxhimi i arkave dhe përdoruesve të tyre.</p></div>
+      <div><h1>Arkat</h1><p>Menaxhimi i arkave dhe përdoruesve të tyre.</p></div>
       <button type="button" className="bt-btn-primary" onClick={() => openForm()}><Plus size={18} /> Shto arkë</button>
     </header>
     <section className="bt-accounts-section" role="tabpanel">
