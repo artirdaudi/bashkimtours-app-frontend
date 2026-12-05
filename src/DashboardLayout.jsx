@@ -113,7 +113,7 @@ export default function DashboardLayout() {
           <NavLink to="/gps" className="bt-charter-nav-feature bt-gps-nav-feature" onClick={() => setOpen(false)}>
             <Navigation />
             <span>GPS</span>
-            <small className="bt-charter-nav-ribbon bt-gps-nav-ribbon">Në përpunim</small>
+            <small className="bt-charter-nav-ribbon bt-gps-nav-ribbon">NEW</small>
           </NavLink>
           <NavLink to="/income" onClick={() => setOpen(false)}>
             <Banknote />
