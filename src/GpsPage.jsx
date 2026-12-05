@@ -156,6 +156,31 @@ function localDateTime(date) {
   return local.toISOString().slice(0, 16);
 }
 
+function trajectoryPin(color, letter, maps) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40"><path d="M16 1C7.7 1 1 7.7 1 16c0 10 15 23 15 23s15-13 15-23C31 7.7 24.3 1 16 1Z" fill="${color}" stroke="white" stroke-width="2"/><text x="16" y="21" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="14" font-weight="700">${letter}</text></svg>`;
+  return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, scaledSize: new maps.Size(32, 40), anchor: new maps.Point(16, 39) };
+}
+
+function trajectoryDetail(title, point, showSpeed = false) {
+  const card = document.createElement("div");
+  card.className = "bt-gps-trajectory-card";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  card.appendChild(heading);
+  const rows = [["Momenti", timeLabel(point.moment)], ["Koordinatat", `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`]];
+  if (showSpeed || point.speed != null) rows.splice(1, 0, ["Shpejtësia", point.speed == null ? "—" : `${point.speed} km/h`]);
+  rows.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    const caption = document.createElement("small");
+    const content = document.createElement("span");
+    caption.textContent = label;
+    content.textContent = value;
+    row.append(caption, content);
+    card.appendChild(row);
+  });
+  return card;
+}
+
 function TrajectoryTab({ vehicles }) {
   const [vehicleId, setVehicleId] = useState("");
   const [start, setStart] = useState(() => `${localDateTime(new Date()).slice(0, 10)}T00:00`);
@@ -189,17 +214,49 @@ function TrajectoryTab({ vehicles }) {
     overlays.current.forEach((overlay) => overlay.setMap(null));
     overlays.current = [];
     const maps = window.google.maps;
-    const points = presences.filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180);
+    const points = presences.filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180).sort((a, b) => Date.parse(a.moment) - Date.parse(b.moment));
     if (!points.length) return;
     const path = points.map(({ lat, lng }) => ({ lat, lng }));
-    const line = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.9, strokeWeight: 4 });
-    const first = new maps.Marker({ map: map.current, position: path[0], label: "N", title: `Nisja · ${timeLabel(points[0].moment)}` });
-    const last = new maps.Marker({ map: map.current, position: path[path.length - 1], label: "M", title: `Mbërritja · ${timeLabel(points[points.length - 1].moment)}` });
-    overlays.current = [line, first, last];
+    const line = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.92, strokeWeight: 5, zIndex: 1 });
+    const hitLine = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.01, strokeWeight: 22, zIndex: 2 });
+    const hoverPoint = new maps.Marker({ map: null, clickable: false, icon: { path: maps.SymbolPath.CIRCLE, scale: 6, fillColor: "#073878", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 }, zIndex: 4 });
+    const hoverInfo = new maps.InfoWindow({ disableAutoPan: true, maxWidth: 240 });
+    const detailInfo = new maps.InfoWindow({ maxWidth: 260 });
+    const showNearest = (event) => {
+      if (!event.latLng) return;
+      const latitude = event.latLng.lat();
+      const longitude = event.latLng.lng();
+      const longitudeScale = Math.cos(latitude * Math.PI / 180);
+      let nearest = points[0];
+      let distance = Infinity;
+      points.forEach((point) => {
+        const deltaLat = point.lat - latitude;
+        const deltaLng = (point.lng - longitude) * longitudeScale;
+        const candidate = deltaLat * deltaLat + deltaLng * deltaLng;
+        if (candidate < distance) { nearest = point; distance = candidate; }
+      });
+      hoverPoint.setPosition({ lat: nearest.lat, lng: nearest.lng });
+      hoverPoint.setMap(map.current);
+      hoverInfo.setContent(trajectoryDetail("Pozicioni", nearest, true));
+      hoverInfo.open({ map: map.current, anchor: hoverPoint });
+    };
+    hitLine.addListener("mousemove", showNearest);
+    hitLine.addListener("mouseout", () => { hoverInfo.close(); hoverPoint.setMap(null); });
+    const makeMarker = (point, title, letter, color) => {
+      const marker = new maps.Marker({ map: map.current, position: { lat: point.lat, lng: point.lng }, icon: trajectoryPin(color, letter, maps), title: `${title} · ${timeLabel(point.moment)}`, zIndex: 5 });
+      marker.addListener("click", () => { detailInfo.setContent(trajectoryDetail(title, point, title === "Shpejtësia maksimale")); detailInfo.open({ map: map.current, anchor: marker }); });
+      return marker;
+    };
+    const first = makeMarker(points[0], "Pika fillestare", "N", "#073878");
+    const last = points.length > 1 ? makeMarker(points[points.length - 1], "Pika e ndalimit", "F", "#344054") : null;
+    const fastest = points.reduce((best, point) => Number.isFinite(point.speed) && (!best || point.speed > best.speed) ? point : best, null);
+    const maximum = fastest ? makeMarker(fastest, "Shpejtësia maksimale", "↑", "#087b83") : null;
+    overlays.current = [line, hitLine, hoverPoint, first, last, maximum].filter(Boolean);
     const bounds = new maps.LatLngBounds();
     path.forEach((position) => bounds.extend(position));
     map.current.fitBounds(bounds, 50);
     if (path.length === 1) map.current.setZoom(15);
+    return () => { hoverInfo.close(); detailInfo.close(); [line, hitLine, first, last, maximum].filter(Boolean).forEach((overlay) => maps.event.clearInstanceListeners(overlay)); };
   }, [presences, mapReady]);
 
   async function searchPresences(event) {
@@ -215,7 +272,7 @@ function TrajectoryTab({ vehicles }) {
     setError("");
     setPresences(null);
     try {
-      const result = await safefleetApi.presences(vehicleId, { start: from.toISOString(), stop: to.toISOString(), for_plot: true });
+      const result = await safefleetApi.presences(vehicleId, { start: from.toISOString(), stop: to.toISOString() });
       if (currentRequest === requestId.current) setPresences(Array.isArray(result) ? result : []);
     } catch (cause) {
       if (currentRequest === requestId.current) setError(cause.message || "Trajektorja nuk mund të merret.");
