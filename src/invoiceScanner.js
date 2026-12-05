@@ -1,0 +1,94 @@
+import opencvUrl from '@techstark/opencv-js/dist/opencv.js?url';
+let cvPromise;
+export function loadOpenCv() {
+  cvPromise ||= new Promise((resolve, reject) => {
+    if (window.cv) { Promise.resolve(window.cv).then(resolve, reject); return; }
+    const script = document.createElement('script');
+    script.src = opencvUrl; script.async = true;
+    script.onload = () => Promise.resolve(window.cv).then(resolve, reject);
+    script.onerror = () => reject(new Error('Detektimi i dokumentit nuk u ngarkua. Provoni përsëri.'));
+    document.head.appendChild(script);
+  }).catch((error) => { cvPromise = null; throw error; });
+  return cvPromise;
+}
+
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export function orderCorners(points) {
+  const topLeft = points.reduce((a, b) => a.x + a.y < b.x + b.y ? a : b);
+  const bottomRight = points.reduce((a, b) => a.x + a.y > b.x + b.y ? a : b);
+  const rest = points.filter((p) => p !== topLeft && p !== bottomRight);
+  const [topRight, bottomLeft] = rest[0].x - rest[0].y > rest[1].x - rest[1].y ? rest : rest.reverse();
+  return [topLeft, topRight, bottomRight, bottomLeft];
+}
+export function assessCorners(points, width, height) {
+  if (!points) return { valid: false, hint: 'Vendosni faturën në kornizë' };
+  const edges = [0, 1, 2, 3].map((i) => distance(points[i], points[(i + 1) % 4]));
+  const area = Math.abs(points.reduce((sum, p, i) => sum + p.x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * p.y, 0)) / 2;
+  if (points.some((p) => p.x < 6 || p.y < 6 || p.x > width - 6 || p.y > height - 6)) return { valid: false, hint: 'Vendosni të gjithë faturën brenda kornizës' };
+  if (area < width * height * 0.12 || Math.min(...edges) < 35) return { valid: false, hint: 'Afrohuni më shumë' };
+  return { valid: true, hint: 'Mbajeni pa lëvizur' };
+}
+export function detectDocument(cv, canvas) {
+  const src = cv.imread(canvas), gray = new cv.Mat(), blurred = new cv.Mat(), edges = new cv.Mat();
+  const contours = new cv.MatVector(), hierarchy = new cv.Mat();
+  let best = null, score = 0, quality = { brightness: 0, sharpness: 0 };
+  try {
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    quality.brightness = cv.mean(gray)[0];
+    const lap = new cv.Mat(), mean = new cv.Mat(), deviation = new cv.Mat();
+    try { cv.Laplacian(gray, lap, cv.CV_64F); cv.meanStdDev(lap, mean, deviation); quality.sharpness = deviation.doubleAt(0, 0) ** 2; }
+    finally { lap.delete(); mean.delete(); deviation.delete(); }
+    cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+    cv.Canny(blurred, edges, 50, 145);
+    cv.findContours(edges, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+    for (let i = 0; i < contours.size(); i++) {
+      const contour = contours.get(i), approx = new cv.Mat();
+      try {
+        const perimeter = cv.arcLength(contour, true);
+        cv.approxPolyDP(contour, approx, 0.025 * perimeter, true);
+        const area = Math.abs(cv.contourArea(approx));
+        if (approx.rows !== 4 || !cv.isContourConvex(approx) || area < canvas.width * canvas.height * 0.1 || area > canvas.width * canvas.height * 0.94) continue;
+        const points = orderCorners(Array.from({ length: 4 }, (_, j) => ({ x: approx.intPtr(j, 0)[0], y: approx.intPtr(j, 0)[1] })));
+        const box = cv.boundingRect(approx);
+        const fill = area / (box.width * box.height);
+        if (fill < 0.55) continue;
+        const rank = area * fill;
+        if (rank > score) { best = points; score = rank; }
+      } finally { contour.delete(); approx.delete(); }
+    }
+    return { corners: best, quality };
+  } finally { src.delete(); gray.delete(); blurred.delete(); edges.delete(); contours.delete(); hierarchy.delete(); }
+}
+export function createStabilityGate(required = 7) {
+  let previous = null, count = 0;
+  return { check(points, width, height) {
+    const result = assessCorners(points, width, height);
+    if (!result.valid) { previous = null; count = 0; return { ...result, ready: false }; }
+    const motion = previous ? Math.max(...points.map((p, i) => distance(p, previous[i]))) : Infinity;
+    count = motion < Math.max(width, height) * 0.018 ? count + 1 : 0;
+    previous = points.map((p) => ({ ...p }));
+    return { ...result, ready: count >= required };
+  }, reset() { previous = null; count = 0; } };
+}
+export function processDocument(cv, source, points) {
+  const src = cv.imread(source), dst = new cv.Mat();
+  try {
+    const ordered = orderCorners(points);
+    const width = Math.round(Math.max(distance(ordered[0], ordered[1]), distance(ordered[3], ordered[2])));
+    const height = Math.round(Math.max(distance(ordered[0], ordered[3]), distance(ordered[1], ordered[2])));
+    if (width < 20 || height < 20 || width * height > 24000000) throw new Error('Prerja e faturës nuk është e vlefshme');
+    const from = cv.matFromArray(4, 1, cv.CV_32FC2, ordered.flatMap(({ x, y }) => [x, y]));
+    const to = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, width - 1, 0, width - 1, height - 1, 0, height - 1]);
+    const matrix = cv.getPerspectiveTransform(from, to);
+    try { cv.warpPerspective(src, dst, matrix, new cv.Size(width, height), cv.INTER_LINEAR, cv.BORDER_REPLICATE); }
+    finally { from.delete(); to.delete(); matrix.delete(); }
+    const output = document.createElement('canvas'); output.width = width; output.height = height;
+    cv.imshow(output, dst);
+    // A light contrast pass preserves faint characters and the original colour information.
+    const context = output.getContext('2d'), image = context.getImageData(0, 0, width, height);
+    for (let i = 0; i < image.data.length; i += 4) for (let c = 0; c < 3; c++) image.data[i + c] = Math.max(0, Math.min(255, (image.data[i + c] - 128) * 1.06 + 132));
+    context.putImageData(image, 0, 0);
+    return output;
+  } finally { src.delete(); dst.delete(); }
+}
+export function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Imazhi nuk mund të ruhej')), 'image/jpeg', 0.9)); }

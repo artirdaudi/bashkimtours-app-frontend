@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => {
         // Keep the HTML and hashed assets in the same precache revision so an
         // older page never asks a new deployment for a removed stylesheet.
         globPatterns: ["**/*.{html,js,css,png,jpg,jpeg,svg,woff,woff2}"],
+        globIgnores: ["**/opencv-*.js"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

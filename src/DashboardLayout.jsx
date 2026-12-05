@@ -58,6 +58,7 @@ export default function DashboardLayout() {
     : { income: 0, maarif: 1, charters: 2, fuel: 3, gps: 4, more: 4 })[module];
   const activeModuleMeta = location.pathname === "/autobusat" ? { title: "Autobusët", description: "Regjistri i autobusëve", icon: Bus }
     : location.pathname === "/shoferat" ? { title: "Shoferat dhe Staff", description: "Shoferët dhe personeli", icon: UsersRound }
+    : location.pathname === "/tax-return" ? { title: "Deklarimi tatimor", description: "Skanimi i faturave", icon: ScanLine }
     : location.pathname.startsWith("/settings/") || location.pathname === "/messages" ? { title: "Cilësimet", description: "Llogaritë dhe konfigurimi", icon: Settings }
     : location.pathname === "/account" ? { title: "Llogaria ime", description: "Profili dhe të dhënat e mia", icon: UserCircle }
     : moduleMeta[module];
@@ -131,6 +132,7 @@ export default function DashboardLayout() {
             <span>Shoferat dhe Staff</span>
           </NavLink>
           <hr className="bt-nav-separator" />
+          <NavLink to="/tax-return" onClick={() => setOpen(false)}><ScanLine /><span>Deklarimi tatimor</span></NavLink>
           <NavLink className="bt-pwa-settings-link" to="/settings/accounts-roles" onClick={() => setOpen(false)}><Settings /><span>Cilësimet</span></NavLink>
           <div className="bt-settings-group">
             <button

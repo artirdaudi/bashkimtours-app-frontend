@@ -37,6 +37,7 @@ import MaarifCashPage from "./MaarifCashPage";
 import MonthlyPaymentsPage from "./MonthlyPaymentsPage";
 import StudentDebtsPage from "./StudentDebtsPage";
 import ScanPage from "./ScanPage";
+import TaxReturnPage from "./TaxReturnPage";
 import PublicStudentPage from "./PublicStudentPage";
 import "./bashkimtours.css";
 import logo from "./assets/bashkimtours_logo.png";
@@ -98,6 +99,7 @@ export default function BashkimToursApp() {
           <Route path="arka" element={<MaarifCashPage />} />
         </Route>
         <Route path="account" element={<AccountPage />} />
+        <Route path="tax-return" element={<TaxReturnPage />} />
         <Route path="income" element={<IncomePage />} />
         <Route path="gps" element={<GpsTabs />}>
           <Route index element={<GpsPage />} />
