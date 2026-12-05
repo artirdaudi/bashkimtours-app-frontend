@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BusFront, Expand, Layers3, LocateFixed, MapPin, Minimize, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, WifiOff } from "lucide-react";
 import { safefleetApi } from "./api";
+import CharterReferencePicker from "./CharterReferencePicker";
+import GpsDateTimePicker from "./GpsDateTimePicker";
 import "./gps.css";
 
 const MAPS_KEY = import.meta.env.GOOGLE_MAPS_API_KEY;
@@ -149,7 +151,93 @@ function popupContent(vehicle, address, onClose, navigate) {
 const stateLabels = { all: "Të gjitha", moving: "Në lëvizje", idling: "Në Vend", stopped: "Të ndalura", offline: "Pa sinjal", stale: "Pozicion i vjetër", missing: "Pa pozicion", unknown: "Status i panjohur" };
 const vehicleLabels = { moving: "Në lëvizje", idling: "Në Vend", stopped: "I ndalur", offline: "Pa sinjal", stale: "Pozicion i vjetër", missing: "Pa pozicion", unknown: "Status i panjohur" };
 
-export default function GpsPage() {
+function localDateTime(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function TrajectoryTab({ vehicles }) {
+  const [vehicleId, setVehicleId] = useState("");
+  const [start, setStart] = useState(() => `${localDateTime(new Date()).slice(0, 10)}T00:00`);
+  const [stop, setStop] = useState(() => `${localDateTime(new Date()).slice(0, 10)}T23:59`);
+  const [presences, setPresences] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [mapError, setMapError] = useState(MAPS_KEY ? "" : "Shto GOOGLE_MAPS_API_KEY në konfigurimin lokal dhe rinis aplikacionin.");
+  const [mapReady, setMapReady] = useState(false);
+  const mapElement = useRef(null);
+  const map = useRef(null);
+  const overlays = useRef([]);
+  const requestId = useRef(0);
+  const vehicleOptions = useMemo(() => vehicles.map((vehicle) => ({ id: String(vehicle.vehicle_id), label: vehicle.license_plate || "Pa targë" })), [vehicles]);
+  const selectedVehicle = vehicleOptions.find((option) => option.id === vehicleId);
+  const searchVehicles = useCallback((query) => vehicleOptions.filter((option) => option.label.toLocaleLowerCase("sq-AL").includes(query.toLocaleLowerCase("sq-AL"))), [vehicleOptions]);
+
+  useEffect(() => {
+    if (!MAPS_KEY) return;
+    let active = true;
+    loadGoogleMaps().then((maps) => {
+      if (!active || !mapElement.current) return;
+      map.current = new maps.Map(mapElement.current, { center: { lat: 41.8, lng: 21.7 }, zoom: 7, mapTypeControl: false, streetViewControl: false });
+      setMapReady(true);
+    }).catch((cause) => { if (active) setMapError(cause.message); });
+    return () => { active = false; overlays.current.forEach((overlay) => overlay.setMap(null)); overlays.current = []; map.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (!mapReady || !map.current || presences === null) return;
+    overlays.current.forEach((overlay) => overlay.setMap(null));
+    overlays.current = [];
+    const maps = window.google.maps;
+    const points = presences.filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng) && Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180);
+    if (!points.length) return;
+    const path = points.map(({ lat, lng }) => ({ lat, lng }));
+    const line = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.9, strokeWeight: 4 });
+    const first = new maps.Marker({ map: map.current, position: path[0], label: "N", title: `Nisja · ${timeLabel(points[0].moment)}` });
+    const last = new maps.Marker({ map: map.current, position: path[path.length - 1], label: "M", title: `Mbërritja · ${timeLabel(points[points.length - 1].moment)}` });
+    overlays.current = [line, first, last];
+    const bounds = new maps.LatLngBounds();
+    path.forEach((position) => bounds.extend(position));
+    map.current.fitBounds(bounds, 50);
+    if (path.length === 1) map.current.setZoom(15);
+  }, [presences, mapReady]);
+
+  async function searchPresences(event) {
+    event.preventDefault();
+    const from = new Date(start);
+    const to = new Date(stop);
+    if (!vehicleId || !Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to <= from || to - from >= 7 * 86400_000) {
+      setError("Zgjidh automjetin dhe një interval pozitiv më të shkurtër se 7 ditë.");
+      return;
+    }
+    const currentRequest = ++requestId.current;
+    setLoading(true);
+    setError("");
+    setPresences(null);
+    try {
+      const result = await safefleetApi.presences(vehicleId, { start: from.toISOString(), stop: to.toISOString(), for_plot: true });
+      if (currentRequest === requestId.current) setPresences(Array.isArray(result) ? result : []);
+    } catch (cause) {
+      if (currentRequest === requestId.current) setError(cause.message || "Trajektorja nuk mund të merret.");
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false);
+    }
+  }
+
+  return <section className="bt-gps-trajectory" aria-label="Kërkimi i trajektores">
+    <form className="bt-gps-trajectory-form" onSubmit={searchPresences}>
+      <div className="bt-gps-vehicle-picker"><span className="bt-gps-filter-label">Automjeti</span><CharterReferencePicker label="Automjeti" value={vehicleId} selectedLabel={selectedVehicle?.label || ""} placeholder="Kërko targën" searchOptions={searchVehicles} onSelect={(option) => setVehicleId(option?.id || "")} required /></div>
+      <GpsDateTimePicker label="Prej" value={start} onChange={setStart} />
+      <GpsDateTimePicker label="Deri" value={stop} onChange={setStop} />
+      <button type="submit" disabled={loading}>{loading ? "Duke kërkuar…" : "Shfaq trajektoren"}</button>
+    </form>
+    {error && <div className="bt-gps-alert" role="alert">{error}</div>}
+    <div className="bt-gps-trajectory-map"><div ref={mapElement} className="bt-gps-map-canvas" aria-label="Harta e trajektores" />{mapError && <div className="bt-gps-map-error" role="alert">{mapError}</div>}</div>
+    {presences !== null && <div className="bt-gps-trajectory-results"><h2>{presences.length} pozicione të regjistruara</h2>{presences.length === 0 ? <p>Nuk ka pozicione për këtë interval.</p> : <div className="bt-gps-trajectory-list">{presences.map((point, index) => <div key={point.presence_id || index}><strong>{timeLabel(point.moment)}</strong><span>{point.lat.toFixed(5)}, {point.lng.toFixed(5)}</span><span>{point.speed == null ? "—" : `${point.speed} km/h`}</span></div>)}</div>}</div>}
+  </section>;
+}
+
+export default function GpsPage({ trajectory = false }) {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -378,8 +466,10 @@ export default function GpsPage() {
     if (!bounds.isEmpty()) map.current.fitBounds(bounds, 70);
   }
 
+  if (trajectory) return <div className="bt-page bt-gps-page"><header className="bt-gps-header"><div><span className="bt-eyebrow">BASHKIM TOURS / GPS</span><h1>Trajektorja</h1><p>Historiku i pozicioneve të automjetit.</p></div></header><TrajectoryTab vehicles={vehicles} /></div>;
+
   return <div className={`bt-page bt-gps-page ${mapFullscreen ? "is-fullscreen" : ""}`}>
-    <header className="bt-gps-header"><div><span className="bt-eyebrow">BASHKIM TOURS / GPS</span><h1>Flota në hartë</h1><p>Vendndodhja e automjeteve nga SafeFleet.</p></div><span className="bt-gps-sync"><span /> {lastUpdated ? `Përditësuar ${lastUpdated.toLocaleTimeString("sq-AL")}` : "Duke u lidhur…"}</span></header>
+    <header className="bt-gps-header"><div><span className="bt-eyebrow">BASHKIM TOURS / GPS</span><h1>Pozicionet</h1><p>Vendndodhja e automjeteve nga SafeFleet.</p></div><span className="bt-gps-sync"><span /> {lastUpdated ? `Përditësuar ${lastUpdated.toLocaleTimeString("sq-AL")}` : "Duke u lidhur…"}</span></header>
     {error && <div className="bt-gps-alert" role="alert"><WifiOff size={18}/>{error} {lastUpdated && "Po shfaqen të dhënat e fundit të marra."}</div>}
     <div className="bt-gps-stats" aria-label="Përmbledhje e automjeteve">{Object.entries(counts).map(([key, count]) => <button key={key} type="button" className={`bt-gps-stat ${filter === key ? "active" : ""}`} onClick={() => setFilter(key)} aria-pressed={filter === key}><span className={`bt-gps-stat-icon ${key}`}>{key === "offline" ? <WifiOff size={19}/> : key === "all" ? <BusFront size={19}/> : <span className="bt-gps-status-dot"/>}</span><span><small>{stateLabels[key]}</small><strong>{count}</strong></span></button>)}</div>
     <section className={`bt-gps-workspace ${listOpen ? "list-open" : "list-closed"}`} aria-label="Pamja e flotës"><aside id="bt-gps-vehicle-list" className="bt-gps-list-panel" aria-hidden={!listOpen}><div className="bt-gps-panel-head"><strong>FLOTA</strong><button type="button" className="bt-gps-icon-button" onClick={() => setListOpen(false)} aria-label="Mbyll listën"><PanelLeftClose size={18}/></button></div><label className="bt-gps-search"><Search size={18}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kërko targë ose ID" aria-label="Kërko automjet" /></label><div className="bt-gps-list-caption"><span>{stateLabels[filter]}</span><span>{visible.length} automjete</span></div><div className="bt-gps-vehicle-list">{loading ? <div className="bt-gps-no-results">Duke ngarkuar automjetet…</div> : visible.length ? visible.map((vehicle) => <button key={vehicle.vehicle_id} type="button" className={`bt-gps-vehicle ${selectedId === vehicle.vehicle_id ? "selected" : ""}`} onClick={() => focusVehicle(vehicle)}><span className={`bt-gps-vehicle-symbol ${vehicleState(vehicle)}`}><BusFront size={21}/></span><span className="bt-gps-vehicle-copy"><strong>{vehicle.license_plate || `Automjeti ${vehicle.vehicle_id}`}</strong><span><MapPin size={13}/>{!hasPosition(vehicle) ? "Pa koordinata" : `${vehicle.current_info.lat.toFixed(4)}, ${vehicle.current_info.lng.toFixed(4)}`}</span><small>{vehicle.current_info?.moment ? `Raportuar ${timeLabel(vehicle.current_info.moment)}` : `ID ${vehicle.vehicle_id}`}</small></span><span className="bt-gps-vehicle-meta"><i className={`bt-gps-status-dot ${vehicleState(vehicle)}`}/><small>{vehicleLabels[vehicleState(vehicle)] || "—"}</small></span></button>) : <div className="bt-gps-no-results">Nuk u gjet asnjë automjet.</div>}</div><div className="bt-gps-list-footer"><RefreshCw size={15}/> Përditësim automatik çdo 10 sekonda</div></aside>

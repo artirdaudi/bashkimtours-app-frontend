@@ -46,7 +46,7 @@ export default function DashboardLayout() {
   const standalone = useStandalone();
   const inCharters = location.pathname === "/charters" || location.pathname.startsWith("/charters/");
   const inFuel = location.pathname === "/fuel" || location.pathname.startsWith("/fuel/");
-  const module = location.pathname === "/income" ? "income" : inCharters ? "charters" : inFuel ? "fuel" : location.pathname === "/gps" ? "gps" : maarifPaths.has(location.pathname) ? "maarif" : "more";
+  const module = location.pathname === "/income" ? "income" : inCharters ? "charters" : inFuel ? "fuel" : location.pathname.startsWith("/gps") ? "gps" : maarifPaths.has(location.pathname) ? "maarif" : "more";
   const activeTabs = location.pathname.startsWith("/settings/") || location.pathname === "/messages" ? settingsTabs : moduleTabs[module];
   useEffect(() => {
     if (module !== "fuel") return;
