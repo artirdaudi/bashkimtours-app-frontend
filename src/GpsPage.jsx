@@ -156,8 +156,10 @@ function localDateTime(date) {
   return local.toISOString().slice(0, 16);
 }
 
-function trajectoryPin(color, letter, maps) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40"><path d="M16 1C7.7 1 1 7.7 1 16c0 10 15 23 15 23s15-13 15-23C31 7.7 24.3 1 16 1Z" fill="${color}" stroke="white" stroke-width="2"/><text x="16" y="21" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="14" font-weight="700">${letter}</text></svg>`;
+function trajectoryPin(kind, maps) {
+  const colors = { start: "#299e66", stop: "#d36859", maximum: "#073878" };
+  const symbols = { start: '<path d="m13 10 9 6-9 6z" fill="white"/>', stop: '<rect x="12" y="12" width="8" height="8" rx="1" fill="white"/>', maximum: '<path d="M10 20a7 7 0 1 1 12 0M16 17l4-4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="17" r="1.5" fill="white"/>' };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40"><path d="M16 1C7.7 1 1 7.7 1 16c0 10 15 23 15 23s15-13 15-23C31 7.7 24.3 1 16 1Z" fill="${colors[kind]}" stroke="white" stroke-width="2"/>${symbols[kind]}</svg>`;
   return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, scaledSize: new maps.Size(32, 40), anchor: new maps.Point(16, 39) };
 }
 
@@ -167,7 +169,7 @@ function trajectoryDetail(title, point, showSpeed = false) {
   const heading = document.createElement("strong");
   heading.textContent = title;
   card.appendChild(heading);
-  const rows = [["Momenti", timeLabel(point.moment)], ["Koordinatat", `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`]];
+  const rows = [["Momenti", timeLabel(point.moment)], ["Koordinatat", `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`], ["Lokacioni", "Duke kërkuar…"]];
   if (showSpeed || point.speed != null) rows.splice(1, 0, ["Shpejtësia", point.speed == null ? "—" : `${point.speed} km/h`]);
   rows.forEach(([label, value]) => {
     const row = document.createElement("div");
@@ -175,9 +177,16 @@ function trajectoryDetail(title, point, showSpeed = false) {
     const content = document.createElement("span");
     caption.textContent = label;
     content.textContent = value;
+    if (label === "Lokacioni") content.className = "bt-gps-trajectory-address";
     row.append(caption, content);
     card.appendChild(row);
   });
+  const streetView = document.createElement("a");
+  streetView.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(`${point.lat},${point.lng}`)}`;
+  streetView.target = "_blank";
+  streetView.rel = "noopener noreferrer";
+  streetView.textContent = "Street View";
+  card.appendChild(streetView);
   return card;
 }
 
@@ -193,6 +202,7 @@ function TrajectoryTab({ vehicles }) {
   const mapElement = useRef(null);
   const map = useRef(null);
   const overlays = useRef([]);
+  const trajectoryAddresses = useRef(new Map());
   const requestId = useRef(0);
   const vehicleOptions = useMemo(() => vehicles.map((vehicle) => ({ id: String(vehicle.vehicle_id), label: vehicle.license_plate || "Pa targë" })), [vehicles]);
   const selectedVehicle = vehicleOptions.find((option) => option.id === vehicleId);
@@ -220,10 +230,25 @@ function TrajectoryTab({ vehicles }) {
     const line = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.92, strokeWeight: 5, zIndex: 1 });
     const hitLine = new maps.Polyline({ map: map.current, path, strokeColor: "#073878", strokeOpacity: 0.01, strokeWeight: 22, zIndex: 2 });
     const hoverPoint = new maps.Marker({ map: null, clickable: false, icon: { path: maps.SymbolPath.CIRCLE, scale: 6, fillColor: "#073878", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 }, zIndex: 4 });
-    const hoverInfo = new maps.InfoWindow({ disableAutoPan: true, maxWidth: 240 });
+    const hoverBubble = document.createElement("div");
+    hoverBubble.className = "bt-gps-speed-bubble";
+    const hoverOverlay = new maps.OverlayView();
+    let hoveredPoint = null;
+    hoverOverlay.onAdd = () => hoverOverlay.getPanes().floatPane.appendChild(hoverBubble);
+    hoverOverlay.draw = () => {
+      if (!hoveredPoint) { hoverBubble.style.display = "none"; return; }
+      const pixel = hoverOverlay.getProjection()?.fromLatLngToDivPixel(new maps.LatLng(hoveredPoint.lat, hoveredPoint.lng));
+      if (!pixel) return;
+      hoverBubble.style.display = "block";
+      hoverBubble.style.left = `${pixel.x}px`;
+      hoverBubble.style.top = `${pixel.y}px`;
+    };
+    hoverOverlay.onRemove = () => hoverBubble.remove();
+    hoverOverlay.setMap(map.current);
     const detailInfo = new maps.InfoWindow({ maxWidth: 260 });
-    const showNearest = (event) => {
-      if (!event.latLng) return;
+    const geocoder = new maps.Geocoder();
+    const nearestPoint = (event) => {
+      if (!event.latLng) return null;
       const latitude = event.latLng.lat();
       const longitude = event.latLng.lng();
       const longitudeScale = Math.cos(latitude * Math.PI / 180);
@@ -235,28 +260,50 @@ function TrajectoryTab({ vehicles }) {
         const candidate = deltaLat * deltaLat + deltaLng * deltaLng;
         if (candidate < distance) { nearest = point; distance = candidate; }
       });
+      return nearest;
+    };
+    const showDetails = (point, title, anchor) => {
+      const card = trajectoryDetail(title, point, true);
+      const address = card.querySelector(".bt-gps-trajectory-address");
+      const key = `${point.lat.toFixed(5)},${point.lng.toFixed(5)}`;
+      const cached = trajectoryAddresses.current.get(key);
+      if (cached) address.textContent = cached;
+      else geocoder.geocode({ location: { lat: point.lat, lng: point.lng } }).then(({ results }) => {
+        const text = results[0]?.formatted_address || "Lokacioni nuk u gjet";
+        trajectoryAddresses.current.set(key, text);
+        if (detailInfo.getContent() === card) address.textContent = text;
+      }).catch(() => { if (detailInfo.getContent() === card) address.textContent = "Lokacioni nuk është i disponueshëm"; });
+      detailInfo.setContent(card);
+      if (anchor) detailInfo.open({ map: map.current, anchor });
+      else { detailInfo.setPosition({ lat: point.lat, lng: point.lng }); detailInfo.open({ map: map.current }); }
+    };
+    const showNearest = (event) => {
+      const nearest = nearestPoint(event);
+      if (!nearest) return;
+      hoveredPoint = nearest;
+      hoverBubble.textContent = nearest.speed == null ? "Shpejtësia —" : `${Math.round(nearest.speed)} km/h`;
+      hoverOverlay.draw();
       hoverPoint.setPosition({ lat: nearest.lat, lng: nearest.lng });
       hoverPoint.setMap(map.current);
-      hoverInfo.setContent(trajectoryDetail("Pozicioni", nearest, true));
-      hoverInfo.open({ map: map.current, anchor: hoverPoint });
     };
     hitLine.addListener("mousemove", showNearest);
-    hitLine.addListener("mouseout", () => { hoverInfo.close(); hoverPoint.setMap(null); });
-    const makeMarker = (point, title, letter, color) => {
-      const marker = new maps.Marker({ map: map.current, position: { lat: point.lat, lng: point.lng }, icon: trajectoryPin(color, letter, maps), title: `${title} · ${timeLabel(point.moment)}`, zIndex: 5 });
-      marker.addListener("click", () => { detailInfo.setContent(trajectoryDetail(title, point, title === "Shpejtësia maksimale")); detailInfo.open({ map: map.current, anchor: marker }); });
+    hitLine.addListener("mouseout", () => { hoveredPoint = null; hoverOverlay.draw(); hoverPoint.setMap(null); });
+    hitLine.addListener("click", (event) => { const point = nearestPoint(event); if (point) showDetails(point, "Pozicioni"); });
+    const makeMarker = (point, title, kind) => {
+      const marker = new maps.Marker({ map: map.current, position: { lat: point.lat, lng: point.lng }, icon: trajectoryPin(kind, maps), title: `${title} · ${timeLabel(point.moment)}`, zIndex: 5 });
+      marker.addListener("click", () => showDetails(point, title, marker));
       return marker;
     };
-    const first = makeMarker(points[0], "Pika fillestare", "N", "#073878");
-    const last = points.length > 1 ? makeMarker(points[points.length - 1], "Pika e ndalimit", "F", "#344054") : null;
+    const first = makeMarker(points[0], "Pika fillestare", "start");
+    const last = points.length > 1 ? makeMarker(points[points.length - 1], "Pika e ndalimit", "stop") : null;
     const fastest = points.reduce((best, point) => Number.isFinite(point.speed) && (!best || point.speed > best.speed) ? point : best, null);
-    const maximum = fastest ? makeMarker(fastest, "Shpejtësia maksimale", "↑", "#087b83") : null;
-    overlays.current = [line, hitLine, hoverPoint, first, last, maximum].filter(Boolean);
+    const maximum = fastest ? makeMarker(fastest, "Shpejtësia maksimale", "maximum") : null;
+    overlays.current = [line, hitLine, hoverPoint, hoverOverlay, first, last, maximum].filter(Boolean);
     const bounds = new maps.LatLngBounds();
     path.forEach((position) => bounds.extend(position));
     map.current.fitBounds(bounds, 50);
     if (path.length === 1) map.current.setZoom(15);
-    return () => { hoverInfo.close(); detailInfo.close(); [line, hitLine, first, last, maximum].filter(Boolean).forEach((overlay) => maps.event.clearInstanceListeners(overlay)); };
+    return () => { detailInfo.close(); [line, hitLine, first, last, maximum].filter(Boolean).forEach((overlay) => maps.event.clearInstanceListeners(overlay)); };
   }, [presences, mapReady]);
 
   async function searchPresences(event) {
@@ -530,6 +577,6 @@ export default function GpsPage({ trajectory = false }) {
     {error && <div className="bt-gps-alert" role="alert"><WifiOff size={18}/>{error} {lastUpdated && "Po shfaqen të dhënat e fundit të marra."}</div>}
     <div className="bt-gps-stats" aria-label="Përmbledhje e automjeteve">{Object.entries(counts).map(([key, count]) => <button key={key} type="button" className={`bt-gps-stat ${filter === key ? "active" : ""}`} onClick={() => setFilter(key)} aria-pressed={filter === key}><span className={`bt-gps-stat-icon ${key}`}>{key === "offline" ? <WifiOff size={19}/> : key === "all" ? <BusFront size={19}/> : <span className="bt-gps-status-dot"/>}</span><span><small>{stateLabels[key]}</small><strong>{count}</strong></span></button>)}</div>
     <section className={`bt-gps-workspace ${listOpen ? "list-open" : "list-closed"}`} aria-label="Pamja e flotës"><aside id="bt-gps-vehicle-list" className="bt-gps-list-panel" aria-hidden={!listOpen}><div className="bt-gps-panel-head"><strong>FLOTA</strong><button type="button" className="bt-gps-icon-button" onClick={() => setListOpen(false)} aria-label="Mbyll listën"><PanelLeftClose size={18}/></button></div><label className="bt-gps-search"><Search size={18}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kërko targë ose ID" aria-label="Kërko automjet" /></label><div className="bt-gps-list-caption"><span>{stateLabels[filter]}</span><span>{visible.length} automjete</span></div><div className="bt-gps-vehicle-list">{loading ? <div className="bt-gps-no-results">Duke ngarkuar automjetet…</div> : visible.length ? visible.map((vehicle) => <button key={vehicle.vehicle_id} type="button" className={`bt-gps-vehicle ${selectedId === vehicle.vehicle_id ? "selected" : ""}`} onClick={() => focusVehicle(vehicle)}><span className={`bt-gps-vehicle-symbol ${vehicleState(vehicle)}`}><BusFront size={21}/></span><span className="bt-gps-vehicle-copy"><strong>{vehicle.license_plate || `Automjeti ${vehicle.vehicle_id}`}</strong><span><MapPin size={13}/>{!hasPosition(vehicle) ? "Pa koordinata" : `${vehicle.current_info.lat.toFixed(4)}, ${vehicle.current_info.lng.toFixed(4)}`}</span><small>{vehicle.current_info?.moment ? `Raportuar ${timeLabel(vehicle.current_info.moment)}` : `ID ${vehicle.vehicle_id}`}</small></span><span className="bt-gps-vehicle-meta"><i className={`bt-gps-status-dot ${vehicleState(vehicle)}`}/><small>{vehicleLabels[vehicleState(vehicle)] || "—"}</small></span></button>) : <div className="bt-gps-no-results">Nuk u gjet asnjë automjet.</div>}</div><div className="bt-gps-list-footer"><RefreshCw size={15}/> Përditësim automatik çdo 10 sekonda</div></aside>
-    <div className="bt-gps-map-panel"><div className="bt-gps-map-toolbar"><span className="bt-gps-map-badge"><MapPin size={15}/> Harta e flotës</span><div className="bt-gps-map-toolbar-right"><button type="button" className={`bt-gps-tool ${traffic ? "on" : ""}`} onClick={() => setTraffic((value) => !value)} aria-pressed={traffic}><Layers3 size={17}/> Trafiku <span>{traffic ? "Aktiv" : "Joaktiv"}</span></button><button type="button" className="bt-gps-tool" onClick={fitAll} disabled={!mapReady}><LocateFixed size={17}/> Shfaq të gjitha</button><button type="button" className="bt-gps-tool bt-gps-pwa-fullscreen" onClick={() => { setListOpen(false); setMapFullscreen((value) => !value); }} aria-label={mapFullscreen ? "Dil nga pamja e plotë" : "Hap hartën në pamje të plotë"} title={mapFullscreen ? "Dil nga pamja e plotë" : "Pamje e plotë"}>{mapFullscreen ? <Minimize size={17}/> : <Expand size={17}/>}</button></div></div><div className="bt-gps-map bt-gps-google-map"><button type="button" className="bt-gps-list-map-toggle" onClick={() => setListOpen((open) => !open)} aria-controls="bt-gps-vehicle-list" aria-expanded={listOpen} aria-label={listOpen ? "Mbyll listën e automjeteve" : "Hap listën e automjeteve"} title={listOpen ? "Mbyll listën" : "Hap listën"}>{listOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button><div ref={mapElement} className="bt-gps-map-canvas" aria-label="Google Maps me pozicionet e automjeteve" onPointerDownCapture={() => { if (listOpen) setListOpen(false); }}/><div ref={popupLayer} className="bt-gps-popup-layer"/>{mapError && <div className="bt-gps-map-error" role="alert">{mapError}</div>}</div></div></section>
+    <div className="bt-gps-map-panel"><div className="bt-gps-map-toolbar"><span className="bt-gps-map-badge"><MapPin size={15}/> Harta e flotës</span><div className="bt-gps-map-toolbar-right"><button type="button" className={`bt-gps-tool ${traffic ? "on" : ""}`} onClick={() => setTraffic((value) => !value)} aria-pressed={traffic}><Layers3 size={17}/> Trafiku <span>{traffic ? "Aktiv" : "Joaktiv"}</span></button><button type="button" className="bt-gps-tool" onClick={fitAll} disabled={!mapReady}><LocateFixed size={17}/> Shfaq të gjitha</button><button type="button" className="bt-gps-tool bt-gps-pwa-fullscreen" onClick={() => { setListOpen(false); setMapFullscreen((value) => !value); }} aria-label={mapFullscreen ? "Dil nga pamja e plotë" : "Hap hartën në pamje të plotë"} title={mapFullscreen ? "Dil nga pamja e plotë" : "Pamje e plotë"}>{mapFullscreen ? <Minimize size={17}/> : <Expand size={17}/>}</button></div></div><div className="bt-gps-map bt-gps-google-map"><button type="button" className="bt-gps-list-map-toggle" onClick={() => setListOpen((open) => !open)} aria-controls="bt-gps-vehicle-list" aria-expanded={listOpen} aria-label={listOpen ? "Mbyll listën e automjeteve" : "Hap listën e automjeteve"} title={listOpen ? "Mbyll listën" : "Hap listën"}>{listOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button><div ref={mapElement} className="bt-gps-map-canvas" aria-label="Google Maps me pozicionet e automjeteve" onPointerDownCapture={() => { if (listOpen) setListOpen(false); }}/><div ref={popupLayer} className="bt-gps-popup-layer"/>{loading && !mapError && <div className="bt-gps-map-loading" role="status"><span className="bt-gps-map-spinner" aria-hidden="true" /> Duke ngarkuar pozicionet…</div>}{mapError && <div className="bt-gps-map-error" role="alert">{mapError}</div>}</div></div></section>
   </div>;
 }
