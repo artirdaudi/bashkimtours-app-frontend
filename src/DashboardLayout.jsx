@@ -132,7 +132,7 @@ export default function DashboardLayout() {
             <span>Shoferat dhe Staff</span>
           </NavLink>
           <hr className="bt-nav-separator" />
-          <NavLink to="/tax-return" onClick={() => setOpen(false)}><ScanLine /><span>Deklarimi tatimor</span></NavLink>
+          <NavLink to="/tax-return" className="bt-tax-nav-feature" onClick={() => setOpen(false)}><ScanLine /><span>Tax Return</span><small className="bt-tax-nav-ribbon">Në përpunim</small></NavLink>
           <NavLink className="bt-pwa-settings-link" to="/settings/accounts-roles" onClick={() => setOpen(false)}><Settings /><span>Cilësimet</span></NavLink>
           <div className="bt-settings-group">
             <button

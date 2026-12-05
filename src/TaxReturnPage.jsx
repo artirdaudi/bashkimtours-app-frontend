@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ScanLine } from 'lucide-react';
 import { loadOpenCv, detectDocument, createStabilityGate, processDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
@@ -111,11 +111,12 @@ function DocumentScanner({ onConfirm, onClose }) {
   </section>;
 }
 export default function TaxReturnPage() {
-  const navigate = useNavigate();
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [file, setFile] = useState(null), [url, setUrl] = useState('');
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  return <div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div></header>
-    {file ? <section className="bt-tax-card"><h2>Skanimi i konfirmuar</h2><img src={url} alt="Fatura e skanuar" /><p>{file.name} · {Math.round(file.size / 1024)} KB</p><button className="bt-btn-primary" onClick={() => { setFile(null); setUrl(''); }}>Skano faturë tjetër</button></section>
-      : <DocumentScanner onClose={() => navigate('/income')} onConfirm={(result) => { setFile(result); setUrl(URL.createObjectURL(result)); }} />}
+  return <div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary" onClick={() => setScannerOpen(true)}><ScanLine size={18} /> Skano</button></header>
+    {scannerOpen ? <DocumentScanner onClose={() => setScannerOpen(false)} onConfirm={(result) => { setFile(result); setUrl(URL.createObjectURL(result)); setScannerOpen(false); }} />
+      : file ? <section className="bt-tax-card"><h2>Skanimi i konfirmuar</h2><img src={url} alt="Fatura e skanuar" /><p>{file.name} · {Math.round(file.size / 1024)} KB</p></section>
+        : null}
   </div>;
 }
