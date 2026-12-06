@@ -1,4 +1,19 @@
 import opencvUrl from '@techstark/opencv-js/dist/opencv.js?url';
+export const SCAN_CONFIG = {
+  stabilityThreshold: 0.03,
+  requiredStableFrames: 4,
+  stabilityWindowSize: 5,
+  checkIntervalMs: 120,
+  edgeMargin: 4,
+  minAreaRatio: 0.12,
+  minSideLength: 35,
+  minBrightness: 35,
+  maxBrightness: 240,
+  minSharpness: 30,
+  cannyLow: 40,
+  cannyHigh: 120,
+  smoothingAlpha: 0.4,
+};
 let cvPromise;
 export function loadOpenCv() {
   cvPromise ||= new Promise((resolve, reject) => {
@@ -24,8 +39,8 @@ export function assessCorners(points, width, height) {
   if (!points) return { valid: false, hint: 'Vendosni faturën në kornizë' };
   const edges = [0, 1, 2, 3].map((i) => distance(points[i], points[(i + 1) % 4]));
   const area = Math.abs(points.reduce((sum, p, i) => sum + p.x * points[(i + 1) % 4].y - points[(i + 1) % 4].x * p.y, 0)) / 2;
-  if (points.some((p) => p.x < 6 || p.y < 6 || p.x > width - 6 || p.y > height - 6)) return { valid: false, hint: 'Vendosni të gjithë faturën brenda kornizës' };
-  if (area < width * height * 0.12 || Math.min(...edges) < 35) return { valid: false, hint: 'Afrohuni më shumë' };
+  if (points.some((p) => p.x < SCAN_CONFIG.edgeMargin || p.y < SCAN_CONFIG.edgeMargin || p.x > width - SCAN_CONFIG.edgeMargin || p.y > height - SCAN_CONFIG.edgeMargin)) return { valid: false, hint: 'Vendosni të gjithë faturën brenda kornizës' };
+  if (area < width * height * SCAN_CONFIG.minAreaRatio || Math.min(...edges) < SCAN_CONFIG.minSideLength) return { valid: false, hint: 'Afrohuni më shumë' };
   return { valid: true, hint: 'Mbajeni pa lëvizur' };
 }
 export function detectDocument(cv, canvas) {
@@ -39,7 +54,7 @@ export function detectDocument(cv, canvas) {
     try { cv.Laplacian(gray, lap, cv.CV_64F); cv.meanStdDev(lap, mean, deviation); quality.sharpness = deviation.doubleAt(0, 0) ** 2; }
     finally { lap.delete(); mean.delete(); deviation.delete(); }
     cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
-    cv.Canny(blurred, edges, 50, 145);
+    cv.Canny(blurred, edges, SCAN_CONFIG.cannyLow, SCAN_CONFIG.cannyHigh);
     cv.findContours(edges, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
     for (let i = 0; i < contours.size(); i++) {
       const contour = contours.get(i), approx = new cv.Mat();
@@ -47,7 +62,7 @@ export function detectDocument(cv, canvas) {
         const perimeter = cv.arcLength(contour, true);
         cv.approxPolyDP(contour, approx, 0.025 * perimeter, true);
         const area = Math.abs(cv.contourArea(approx));
-        if (approx.rows !== 4 || !cv.isContourConvex(approx) || area < canvas.width * canvas.height * 0.1 || area > canvas.width * canvas.height * 0.94) continue;
+        if (approx.rows !== 4 || !cv.isContourConvex(approx) || area < canvas.width * canvas.height * SCAN_CONFIG.minAreaRatio || area > canvas.width * canvas.height * 0.94) continue;
         const points = orderCorners(Array.from({ length: 4 }, (_, j) => ({ x: approx.intPtr(j, 0)[0], y: approx.intPtr(j, 0)[1] })));
         const box = cv.boundingRect(approx);
         const fill = area / (box.width * box.height);
@@ -59,16 +74,28 @@ export function detectDocument(cv, canvas) {
     return { corners: best, quality };
   } finally { src.delete(); gray.delete(); blurred.delete(); edges.delete(); contours.delete(); hierarchy.delete(); }
 }
-export function createStabilityGate(required = 7) {
-  let previous = null, count = 0;
+export function createCornerSmoother() {
+  let previous = null;
+  return { smooth(points) {
+    if (!points) { previous = null; return null; }
+    previous = previous ? points.map((point, index) => ({
+      x: previous[index].x * (1 - SCAN_CONFIG.smoothingAlpha) + point.x * SCAN_CONFIG.smoothingAlpha,
+      y: previous[index].y * (1 - SCAN_CONFIG.smoothingAlpha) + point.y * SCAN_CONFIG.smoothingAlpha,
+    })) : points.map((point) => ({ ...point }));
+    return previous;
+  }, reset() { previous = null; } };
+}
+export function createStabilityGate() {
+  let previous = null, window = [];
   return { check(points, width, height) {
     const result = assessCorners(points, width, height);
-    if (!result.valid) { previous = null; count = 0; return { ...result, ready: false }; }
+    if (!result.valid) { previous = null; window = []; return { ...result, ready: false }; }
     const motion = previous ? Math.max(...points.map((p, i) => distance(p, previous[i]))) : Infinity;
-    count = motion < Math.max(width, height) * 0.018 ? count + 1 : 0;
+    window.push(motion < Math.max(width, height) * SCAN_CONFIG.stabilityThreshold);
+    if (window.length > SCAN_CONFIG.stabilityWindowSize) window.shift();
     previous = points.map((p) => ({ ...p }));
-    return { ...result, ready: count >= required };
-  }, reset() { previous = null; count = 0; } };
+    return { ...result, ready: window.length === SCAN_CONFIG.stabilityWindowSize && window.filter(Boolean).length >= SCAN_CONFIG.requiredStableFrames };
+  }, reset() { previous = null; window = []; } };
 }
 export function processDocument(cv, source, points) {
   const src = cv.imread(source), dst = new cv.Mat();

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
-import { loadOpenCv, detectDocument, createStabilityGate, processDocument, canvasBlob } from './invoiceScanner';
+import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, processDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
 const initialHint = 'Vendosni faturën në kornizë';
@@ -44,12 +44,14 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
     const points = cornersRef.current || [{ x: 0, y: 0 }, { x: source.width - 1, y: 0 }, { x: source.width - 1, y: source.height - 1 }, { x: 0, y: source.height - 1 }];
     setCrop(points); stop();
     try { const blob = await render(source, points); onCaptured(new File([blob], `fatura-${Date.now()}.jpg`, { type: 'image/jpeg' })); setStage('preview'); }
-    catch { setError('Fatura nuk mund të përpunohej. Provoni përsëri.'); setStage('error'); }
+    catch {
+      stageRef.current = 'error'; setError('Fatura nuk mund të përpunohej. Kamera do të rifillojë.'); setStage('error');
+    }
   };
   const start = async () => {
     stop(); setStage('loading'); setError(''); setHint(initialHint); setPreview(''); setCrop(null); setAdjust(false); setRotation(0);
     sourceRef.current = null; cornersRef.current = null; setSourceImage('');
-    const active = { closed: false, timer: null, stream: null, gate: createStabilityGate() }; session.current = active;
+    const active = { closed: false, timer: null, stream: null, gate: createStabilityGate(), smoother: createCornerSmoother() }; session.current = active;
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Kamera kërkon HTTPS dhe një shfletues që e mbështet.');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -66,24 +68,32 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
           context.drawImage(v, 0, 0, detection.width, detection.height);
           try {
             const result = detectDocument(cv, detection);
-            cornersRef.current = result.corners?.map(({ x, y }) => ({ x: x / scale, y: y / scale })) || null;
-            const gate = active.gate.check(result.corners, detection.width, detection.height);
+            const corners = active.smoother.smooth(result.corners);
+            cornersRef.current = corners?.map(({ x, y }) => ({ x: x / scale, y: y / scale })) || null;
+            const gate = active.gate.check(corners, detection.width, detection.height);
             const canvas = overlay.current; if (canvas) {
               canvas.width = detection.width; canvas.height = detection.height;
               const pen = canvas.getContext('2d'); pen.clearRect(0, 0, canvas.width, canvas.height);
-              if (result.corners) { pen.beginPath(); result.corners.forEach((p, i) => i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)); pen.closePath(); pen.strokeStyle = gate.valid ? '#38e9a9' : '#facc15'; pen.lineWidth = 3; pen.stroke(); }
+              if (corners) { pen.beginPath(); corners.forEach((p, i) => i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)); pen.closePath(); pen.strokeStyle = gate.valid ? '#38e9a9' : '#facc15'; pen.lineWidth = 3; pen.stroke(); }
             }
             const quality = result.quality;
-            const goodQuality = quality.brightness > 45 && quality.brightness < 225 && quality.sharpness > 35;
-            setHint(!gate.valid ? gate.hint : !goodQuality ? quality.brightness <= 45 ? 'Shtoni ndriçimin' : quality.brightness >= 225 ? 'Ulni shkëlqimin' : 'Mbajeni pa lëvizur' : gate.ready ? 'Duke fotografuar' : 'Mbajeni pa lëvizur');
+            const goodQuality = quality.brightness > SCAN_CONFIG.minBrightness && quality.brightness < SCAN_CONFIG.maxBrightness && quality.sharpness > SCAN_CONFIG.minSharpness;
+            setHint(!gate.valid ? gate.hint : !goodQuality ? quality.brightness <= SCAN_CONFIG.minBrightness ? 'Shtoni ndriçimin' : quality.brightness >= SCAN_CONFIG.maxBrightness ? 'Ulni shkëlqimin' : 'Mbajeni pa lëvizur' : gate.ready ? 'Duke fotografuar' : 'Mbajeni pa lëvizur');
             if (gate.ready && goodQuality) { void capture(); return; }
           } catch { setHint('Vendosni faturën në kornizë'); }
         }
-        active.timer = setTimeout(tick, 120);
+        active.timer = setTimeout(tick, SCAN_CONFIG.checkIntervalMs);
       };
-      active.timer = setTimeout(tick, 120);
+      active.timer = setTimeout(tick, SCAN_CONFIG.checkIntervalMs);
     } catch (cause) { if (!active.closed) { stop(); setError(cameraMessage(cause)); setStage('error'); } }
   };
+  useEffect(() => {
+    if (stage !== 'error' || error !== 'Fatura nuk mund të përpunohej. Kamera do të rifillojë.') return undefined;
+    const timer = setTimeout(() => { void start(); }, 3000);
+    return () => clearTimeout(timer);
+    // The recovery timer is tied to this error state, not to every render of start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, error]);
   useEffect(() => {
     const timer = setTimeout(() => { void start(); }, 0);
     const visibility = () => { if (document.hidden && stageRef.current === 'camera') { stop(); setStage('paused'); } };
@@ -146,6 +156,11 @@ export default function TaxReturnPage() {
   const requestRef = useRef(null), timerRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); clearInterval(timerRef.current); }, []);
+  useEffect(() => {
+    if (requestStatus !== 'error' || scannerOpen) return undefined;
+    const timer = setTimeout(() => { setScannerHadCapture(false); setScannerOpen(true); }, 3000);
+    return () => clearTimeout(timer);
+  }, [requestStatus, scannerOpen]);
   const cancelExtraction = () => {
     const request = requestRef.current; requestRef.current = null;
     request?.abort(); clearInterval(timerRef.current); timerRef.current = null;
@@ -187,6 +202,7 @@ export default function TaxReturnPage() {
     cancelExtraction();
     setScannerHadCapture(true);
     setFile(image); setUrl(URL.createObjectURL(image));
+    setScannerOpen(false);
     void extract(image);
   };
   const retake = () => { cancelExtraction(); setScannerHadCapture(false); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };

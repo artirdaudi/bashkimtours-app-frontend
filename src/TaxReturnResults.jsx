@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RotateCcw, ScanLine } from 'lucide-react';
 
 const labels = {
   supplier: 'Furnizuesi', country: 'Shteti', invoice_number: 'Numri i faturës',
@@ -35,7 +36,7 @@ export default function TaxReturnResults({ file, imageUrl, result, status, error
       {status === 'loading' && <p className="bt-tax-loading" role="status">Processing invoice…</p>}
       {status === 'error' && <p className="bt-inline-error" role="alert">{error}</p>}
       {status === 'success' && <><ResultValue value={result} /><details className="bt-tax-raw"><summary>Raw JSON response</summary><pre>{JSON.stringify(result, null, 2)}</pre></details><button type="button" className="bt-btn-secondary" onClick={copyJson}>Copy JSON</button>{copyMessage && <span className="bt-tax-copy-message" role="status">{copyMessage}</span>}</>}
-      <div className="bt-tax-result-actions"><button type="button" className="bt-btn-secondary" disabled={status === 'loading'} onClick={onRetry}>Përsërit ekstraktimin</button><button type="button" className="bt-btn-primary" disabled={status === 'loading'} onClick={onScanAnother}>Skano faturë tjetër</button></div>
+      <div className="bt-tax-result-actions"><button type="button" className="bt-btn-secondary" disabled={status === 'loading'} onClick={onRetry}><RotateCcw size={17} /> Përsërit ekstraktimin</button><button type="button" className="bt-btn-primary" disabled={status === 'loading'} onClick={onScanAnother}><ScanLine size={17} /> Skano faturë tjetër</button></div>
     </section>
   </div>;
 }
