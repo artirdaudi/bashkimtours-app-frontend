@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
-import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, processDocument, canvasBlob } from './invoiceScanner';
+import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
 const initialHint = 'Vendosni faturën në kornizë';
@@ -69,12 +69,13 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
           try {
             const result = detectDocument(cv, detection);
             const corners = active.smoother.smooth(result.corners);
-            cornersRef.current = corners?.map(({ x, y }) => ({ x: x / scale, y: y / scale })) || null;
+            const padded = padCorners(corners, detection.width, detection.height);
+            cornersRef.current = padded?.map(({ x, y }) => ({ x: x / scale, y: y / scale })) || null;
             const gate = active.gate.check(corners, detection.width, detection.height);
             const canvas = overlay.current; if (canvas) {
               canvas.width = detection.width; canvas.height = detection.height;
               const pen = canvas.getContext('2d'); pen.clearRect(0, 0, canvas.width, canvas.height);
-              if (corners) { pen.beginPath(); corners.forEach((p, i) => i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)); pen.closePath(); pen.strokeStyle = gate.valid ? '#38e9a9' : '#facc15'; pen.lineWidth = 3; pen.stroke(); }
+              if (padded) { pen.beginPath(); padded.forEach((p, i) => i ? pen.lineTo(p.x, p.y) : pen.moveTo(p.x, p.y)); pen.closePath(); pen.strokeStyle = gate.valid ? '#38e9a9' : '#facc15'; pen.lineWidth = 3; pen.stroke(); }
             }
             const quality = result.quality;
             const goodQuality = quality.brightness > SCAN_CONFIG.minBrightness && quality.brightness < SCAN_CONFIG.maxBrightness && quality.sharpness > SCAN_CONFIG.minSharpness;

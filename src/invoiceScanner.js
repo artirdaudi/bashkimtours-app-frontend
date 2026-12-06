@@ -13,6 +13,7 @@ export const SCAN_CONFIG = {
   cannyLow: 40,
   cannyHigh: 120,
   smoothingAlpha: 0.4,
+  contourPadding: 0.05,
 };
 let cvPromise;
 export function loadOpenCv() {
@@ -28,6 +29,14 @@ export function loadOpenCv() {
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export function padCorners(points, width, height) {
+  if (!points) return null;
+  const center = points.reduce((sum, point) => ({ x: sum.x + point.x / 4, y: sum.y + point.y / 4 }), { x: 0, y: 0 });
+  return points.map((point) => ({
+    x: Math.max(0, Math.min(width - 1, center.x + (point.x - center.x) * (1 + SCAN_CONFIG.contourPadding))),
+    y: Math.max(0, Math.min(height - 1, center.y + (point.y - center.y) * (1 + SCAN_CONFIG.contourPadding))),
+  }));
+}
 export function orderCorners(points) {
   const topLeft = points.reduce((a, b) => a.x + a.y < b.x + b.y ? a : b);
   const bottomRight = points.reduce((a, b) => a.x + a.y > b.x + b.y ? a : b);
