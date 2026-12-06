@@ -15,6 +15,14 @@ export const SCAN_CONFIG = {
   smoothingAlpha: 0.4,
   contourPadding: 0.05,
 };
+export const IMAGE_ENHANCEMENT_CONFIG = {
+  contrast: 1.35,
+  brightness: 1.05,
+  saturation: 0,
+  sharpening: 0.5,
+  claheClipLimit: 2.0,
+  claheTileGridSize: 8,
+};
 let cvPromise;
 export function loadOpenCv() {
   cvPromise ||= new Promise((resolve, reject) => {
@@ -120,11 +128,40 @@ export function processDocument(cv, source, points) {
     finally { from.delete(); to.delete(); matrix.delete(); }
     const output = document.createElement('canvas'); output.width = width; output.height = height;
     cv.imshow(output, dst);
-    // A light contrast pass preserves faint characters and the original colour information.
-    const context = output.getContext('2d'), image = context.getImageData(0, 0, width, height);
-    for (let i = 0; i < image.data.length; i += 4) for (let c = 0; c < 3; c++) image.data[i + c] = Math.max(0, Math.min(255, (image.data[i + c] - 128) * 1.06 + 132));
-    context.putImageData(image, 0, 0);
     return output;
   } finally { src.delete(); dst.delete(); }
 }
-export function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Imazhi nuk mund të ruhej')), 'image/jpeg', 0.9)); }
+export function enhanceDocument(cv, source, config = IMAGE_ENHANCEMENT_CONFIG) {
+  const rgba = cv.imread(source), gray = new cv.Mat(), claheResult = new cv.Mat();
+  const preserved = new cv.Mat(), contrasted = new cv.Mat(), blurred = new cv.Mat(), sharpened = new cv.Mat();
+  let clahe;
+  try {
+    cv.cvtColor(rgba, gray, cv.COLOR_RGBA2GRAY);
+    clahe = new cv.CLAHE(config.claheClipLimit, new cv.Size(config.claheTileGridSize, config.claheTileGridSize));
+    clahe.apply(gray, claheResult);
+    // Blend some original luminance back to protect pale thermal printing.
+    cv.addWeighted(claheResult, 0.88, gray, 0.12, 0, preserved);
+    const pivot = 180;
+    const beta = (1 - config.contrast) * pivot + (config.brightness - 1) * 255;
+    preserved.convertTo(contrasted, cv.CV_8U, config.contrast, beta);
+    cv.GaussianBlur(contrasted, blurred, new cv.Size(3, 3), 0.8);
+    cv.addWeighted(contrasted, 1 + config.sharpening, blurred, -config.sharpening, 0, sharpened);
+    const output = document.createElement('canvas');
+    output.width = source.width; output.height = source.height;
+    cv.imshow(output, sharpened);
+    if (config.saturation > 0) {
+      const context = output.getContext('2d');
+      const enhanced = context.getImageData(0, 0, output.width, output.height);
+      const original = source.getContext('2d').getImageData(0, 0, source.width, source.height);
+      for (let i = 0; i < enhanced.data.length; i += 4) {
+        for (let channel = 0; channel < 3; channel++) enhanced.data[i + channel] = enhanced.data[i + channel] * (1 - config.saturation) + original.data[i + channel] * config.saturation;
+      }
+      context.putImageData(enhanced, 0, 0);
+    }
+    return output;
+  } finally {
+    clahe?.delete(); rgba.delete(); gray.delete(); claheResult.delete();
+    preserved.delete(); contrasted.delete(); blurred.delete(); sharpened.delete();
+  }
+}
+export function canvasBlob(canvas) { return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Imazhi nuk mund të ruhej')), 'image/jpeg', 0.95)); }

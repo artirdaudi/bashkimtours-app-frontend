@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
-import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, canvasBlob } from './invoiceScanner';
+import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, enhanceDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
 const initialHint = 'Vendosni faturën në kornizë';
@@ -15,9 +15,10 @@ function cameraMessage(error) {
   return 'Kamera nuk mund të nisej. Provoni përsëri.';
 }
 function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
-  const video = useRef(null), overlay = useRef(null), cvRef = useRef(null), session = useRef(null), cornersRef = useRef(null), sourceRef = useRef(null);
+  const video = useRef(null), overlay = useRef(null), cvRef = useRef(null), session = useRef(null), cornersRef = useRef(null), sourceRef = useRef(null), correctedRef = useRef(null);
   const [stage, setStage] = useState('loading'), [hint, setHint] = useState(initialHint), [error, setError] = useState('');
   const [preview, setPreview] = useState(''), [crop, setCrop] = useState(null), [adjust, setAdjust] = useState(false);
+  const [enhancementFallback, setEnhancementFallback] = useState(null);
   const [rotation, setRotation] = useState(0), [countdown, setCountdown] = useState(100);
   const [sourceImage, setSourceImage] = useState(''), [sourceSize, setSourceSize] = useState({ width: 1, height: 1 });
   const stageRef = useRef(stage);
@@ -34,7 +35,15 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
   const render = async (source, points, angle = 0) => {
     let output = processDocument(cvRef.current, source, points);
     if (angle) { const rotated = document.createElement('canvas'); rotated.width = output.height; rotated.height = output.width; const pen = rotated.getContext('2d'); pen.translate(rotated.width / 2, rotated.height / 2); pen.rotate(angle * Math.PI / 180); pen.drawImage(output, -output.width / 2, -output.height / 2); output = rotated; }
-    const blob = await canvasBlob(output); setPreview(URL.createObjectURL(blob)); setRotation(angle); return blob;
+    correctedRef.current = output;
+    let enhanced;
+    try { enhanced = enhanceDocument(cvRef.current, output); }
+    catch (cause) {
+      const fallback = await canvasBlob(output);
+      setEnhancementFallback(fallback); setPreview(URL.createObjectURL(fallback));
+      throw new Error('ENHANCEMENT_FAILED', { cause });
+    }
+    const blob = await canvasBlob(enhanced); setPreview(URL.createObjectURL(blob)); setRotation(angle); return blob;
   };
   const capture = async () => {
     if (stageRef.current !== 'camera') return;
@@ -44,13 +53,14 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
     const points = cornersRef.current || [{ x: 0, y: 0 }, { x: source.width - 1, y: 0 }, { x: source.width - 1, y: source.height - 1 }, { x: 0, y: source.height - 1 }];
     setCrop(points); stop();
     try { const blob = await render(source, points); onCaptured(new File([blob], `fatura-${Date.now()}.jpg`, { type: 'image/jpeg' })); setStage('preview'); }
-    catch {
+    catch (cause) {
+      if (cause.message === 'ENHANCEMENT_FAILED') { setError('Përmirësimi i imazhit dështoi. Mund ta riprovoni ose të përdorni faturën e prerë.'); setStage('enhancement-failed'); return; }
       stageRef.current = 'error'; setError('Fatura nuk mund të përpunohej. Kamera do të rifillojë.'); setStage('error');
     }
   };
   const start = async () => {
-    stop(); setStage('loading'); setError(''); setHint(initialHint); setPreview(''); setCrop(null); setAdjust(false); setRotation(0);
-    sourceRef.current = null; cornersRef.current = null; setSourceImage('');
+    stop(); setStage('loading'); setError(''); setHint(initialHint); setPreview(''); setCrop(null); setAdjust(false); setRotation(0); setEnhancementFallback(null);
+    sourceRef.current = null; correctedRef.current = null; cornersRef.current = null; setSourceImage('');
     const active = { closed: false, timer: null, stream: null, gate: createStabilityGate(), smoother: createCornerSmoother() }; session.current = active;
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Kamera kërkon HTTPS dhe një shfletues që e mbështet.');
@@ -128,11 +138,22 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
   };
   const rotate = () => { void emitProcessed(crop, (rotation + 90) % 360); };
   const retake = () => { onRetake(); void start(); };
+  const retryEnhancement = async () => {
+    if (!correctedRef.current) return;
+    setStage('processing');
+    try {
+      const enhanced = enhanceDocument(cvRef.current, correctedRef.current);
+      const blob = await canvasBlob(enhanced);
+      onCaptured(new File([blob], `fatura-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+    } catch { setError('Përmirësimi i imazhit dështoi përsëri. Mund të përdorni faturën e prerë.'); setStage('enhancement-failed'); }
+  };
+  const acceptUnenhanced = () => { if (enhancementFallback) onCaptured(new File([enhancementFallback], `fatura-${Date.now()}.jpg`, { type: 'image/jpeg' })); };
   return <section className="bt-invoice-scanner" aria-label="Skaneri i dokumenteve">
     <div className="bt-invoice-view">
       {(stage === 'camera' || stage === 'loading') && <><video ref={video} autoPlay muted playsInline /><canvas ref={overlay} className="bt-invoice-outline" />{stage === 'camera' && <strong className="bt-invoice-hint" role="status">{hint}</strong>}</>}
       {stage === 'processing' && <p>Duke përpunuar skanimin…</p>}
       {stage === 'preview' && !adjust && <img src={preview} alt="Pamja e faturës së skanuar" />}
+      {stage === 'enhancement-failed' && <img src={preview} alt="Fatura e prerë pa përmirësim" />}
       {stage === 'preview' && adjust && <div className="bt-invoice-adjust" style={{ aspectRatio: `${sourceSize.width} / ${sourceSize.height}` }}><img src={sourceImage} alt="Fatura origjinale për rregullimin e prerjes" /><svg viewBox={`0 0 ${sourceSize.width} ${sourceSize.height}`} preserveAspectRatio="none"><polygon points={crop.map((p) => `${p.x},${p.y}`).join(' ')} /></svg>{crop.map((p, i) => <button key={i} aria-label={`Lëvizni këndin ${i + 1}`} className="bt-invoice-handle" style={{ left: `${p.x / sourceSize.width * 100}%`, top: `${p.y / sourceSize.height * 100}%` }} onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={(event) => { if (event.buttons) updateCrop(event, i); }} />)}</div>}
       {(stage === 'error' || stage === 'paused') && <p role="alert">{error || 'Kamera u ndal. Provoni përsëri.'}</p>}
     </div>
@@ -143,6 +164,7 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
       <button className="bt-invoice-icon bt-invoice-close" type="button" aria-label="Anulo" title="Anulo" onClick={() => { stop(); onClose(); }}><X /></button>
     </div>
     {stage === 'preview' && <button className="bt-invoice-continue" type="button" aria-label={adjust ? 'Zbato prerjen' : 'Vazhdo te rezultati'} title={adjust ? 'Zbato prerjen' : 'Vazhdo'} onClick={() => adjust ? void emitProcessed(crop, rotation) : onContinue()}><Check /></button>}
+    {stage === 'enhancement-failed' && <div className="bt-invoice-enhancement-fallback"><p role="alert">{error}</p><button type="button" onClick={() => { void retryEnhancement(); }}>Riprovo përmirësimin</button><button type="button" onClick={acceptUnenhanced}>Përdor pa përmirësim</button></div>}
     {(stage === 'error' || stage === 'paused') && <button className="bt-invoice-retry" type="button" onClick={start}>Provo përsëri</button>}
     {error && stage === 'preview' && <p className="bt-invoice-error" role="alert">{error}</p>}
   </section>;

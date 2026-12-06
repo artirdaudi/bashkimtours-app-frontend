@@ -71,3 +71,7 @@
   .bt-tax-image-panel img { max-height: 38dvh; }
   .bt-tax-results { gap: 12px; }
 }
+.bt-invoice-enhancement-fallback { position: absolute; z-index: 5; right: 14px; bottom: max(20px, env(safe-area-inset-bottom)); left: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px; border-radius: 14px; background: #0f172ae8; color: #fff; }
+.bt-invoice-enhancement-fallback p { flex: 0 0 100%; margin: 0 0 3px; text-align: center; font-size: 13px; }
+.bt-invoice-enhancement-fallback button { min-height: 44px; padding: 0 13px; border: 1px solid #fff8; border-radius: 9px; background: #fff; color: #073878; font-weight: 700; cursor: pointer; }
+.bt-invoice-enhancement-fallback button:last-child { background: var(--bt-blue); color: #fff; }
