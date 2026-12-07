@@ -1,5 +1,5 @@
 .bt-tax-return { max-width: 1100px; margin: 0 auto; }
-.bt-tax-concept-note { max-width: 650px; color: #7a5a16; }
+.bt-tax-reports .bt-page-header > div > p.bt-tax-concept-note { display: inline-block; max-width: 650px; padding: 9px 12px; border: 1px solid #f1d68d; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 700; line-height: 1.4; }
 .bt-tax-report-filters { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; margin: 18px 0; padding: 15px; border: 1px solid var(--bt-line); border-radius: 13px; background: #fff; box-shadow: 0 4px 16px rgba(16, 35, 64, .035); }
 .bt-tax-report-filters label { display: grid; gap: 6px; min-width: 0; }
 .bt-tax-report-filters label > span { color: #667085; font-size: 10px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
@@ -21,6 +21,51 @@
 .bt-tax-concept-file > svg { color: #15803d; }
 .bt-tax-file small { width: 100%; padding-left: 34px; color: #64748b; }
 .bt-tax-files-empty { margin: 24px 0; color: #64748b; text-align: center; }
+.bt-tax-view-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; color: #64748b; font-size: 13px; font-weight: 700; }
+.bt-tax-view-bar > div { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid #dce5eb; border-radius: 9px; background: #f1f5f9; }
+.bt-tax-view-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 11px; border: 0; border-radius: 6px; background: transparent; color: #637582; font: inherit; cursor: pointer; }
+.bt-tax-view-bar button.active { background: #fff; color: #1257a0; box-shadow: 0 1px 4px #17345122; }
+.bt-tax-table-scroll { width: 100%; overflow-x: auto; }
+.bt-tax-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bt-tax-table th, .bt-tax-table td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; white-space: nowrap; }
+.bt-tax-table th { color: #64748b; background: #f8fafc; font-size: 11px; text-transform: uppercase; }
+.bt-tax-table tbody tr:hover { background: #f8fafc; }
+.bt-tax-table-amount { font-weight: 700; }
+.bt-tax-table summary { color: #1257a0; font-weight: 700; cursor: pointer; }
+.bt-tax-table dl { display: grid; gap: 6px; min-width: 190px; margin: 10px 0 0; white-space: normal; }
+.bt-tax-table dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.bt-tax-table dt { color: #64748b; }
+.bt-tax-table dd { margin: 0; text-align: right; }
+.bt-tax-month-actions { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.bt-tax-month-actions button, .bt-tax-report-modal footer button { display: inline-flex; align-items: center; gap: 7px; }
+.bt-tax-file-action { position: relative; padding: 0; }
+.bt-tax-file-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 70px; padding: 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bt-tax-file-main > svg:first-child { flex: none; color: #2563eb; }
+.bt-tax-concept-file .bt-tax-file-main > svg { color: #15803d; }
+.bt-tax-file-main small { display: none; }
+.bt-tax-file-more { display: grid; place-items: center; width: 38px; height: 38px; margin-right: 8px; border: 0; border-radius: 7px; background: transparent; color: #64748b; cursor: pointer; }
+.bt-tax-file-more:hover { background: #e2e8f0; }
+.bt-tax-file-menu { position: absolute; top: 51px; right: 8px; z-index: 8; min-width: 170px; padding: 4px; border: 1px solid #dce4ee; border-radius: 9px; background: #fff; box-shadow: 0 10px 25px #0f172a22; }
+.bt-tax-file-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: transparent; color: #172033; font: inherit; text-align: left; cursor: pointer; }
+.bt-tax-file-menu button:hover { background: #eff6ff; }
+.bt-tax-report-backdrop { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; padding: 18px; background: #0b1220a8; }
+.bt-tax-report-modal { display: flex; flex-direction: column; width: min(1100px, 100%); max-height: 90dvh; border-radius: 14px; background: #fff; box-shadow: 0 18px 60px #0004; }
+.bt-tax-report-modal header { display: flex; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #e2e8f0; }
+.bt-tax-report-modal h2, .bt-tax-report-modal p { margin: 0; }
+.bt-tax-report-modal header p { margin-top: 4px; color: #64748b; font-size: 13px; }
+.bt-tax-report-modal header > button { align-self: flex-start; border: 0; background: transparent; cursor: pointer; }
+.bt-tax-report-sheet { overflow: auto; padding: 18px; }
+.bt-tax-report-sheet table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.bt-tax-report-sheet th, .bt-tax-report-sheet td { padding: 8px 10px; border: 1px solid #111; color: #000; text-align: right; }
+.bt-tax-report-sheet th:first-child { text-align: left; }
+.bt-tax-report-sheet thead tr:first-child th { text-align: center; font-size: 16px; }
+.bt-tax-report-sheet .bt-tax-report-band-0 { background: #fbe5d6; }
+.bt-tax-report-sheet .bt-tax-report-band-1 { background: #d9dde2; }
+.bt-tax-report-sheet .bt-tax-report-band-2 { background: #d9dde2; }
+.bt-tax-report-sheet .bt-tax-report-band-3, .bt-tax-report-modal.is-austria .bt-tax-report-band-2 { background: #c6dfb7; }
+.bt-tax-report-sheet .bt-tax-report-total { background: #fff200; font-weight: 700; }
+.bt-tax-report-sheet .bt-tax-report-grand-total th, .bt-tax-report-sheet .bt-tax-report-grand-total td { background: #ff1818; color: #000; font-weight: 800; }
+.bt-tax-report-modal footer { display: flex; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid #e2e8f0; }
 .bt-tax-card, .bt-invoice-scanner { background: #fff; border: 1px solid #dce4ee; border-radius: 16px; padding: 20px; }
 .bt-tax-card { display: grid; justify-items: start; gap: 10px; }
 .bt-tax-card h2, .bt-tax-card p { margin: 0; }

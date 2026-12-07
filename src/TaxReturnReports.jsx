@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronRight, FileSpreadsheet, FileText, Folder } from 'lucide-react';
+import { ChevronRight, Download, FileSpreadsheet, FileText, Folder, LayoutGrid, List, MoreVertical, X } from 'lucide-react';
+import { archiveRecords, recordDate, reportGroups, reportRows, downloadReport, downloadInvoices, downloadMonth } from './taxReturnArchive';
 import './taxReturn.css';
 
 const years = ['2026', '2025', '2024'];
@@ -7,39 +8,49 @@ const countries = [['DE', 'Gjermani'], ['AT', 'Austri'], ['IT', 'Itali'], ['SI',
 const months = ['Janar', 'Shkurt', 'Mars', 'Prill', 'Maj', 'Qershor', 'Korrik', 'Gusht', 'Shtator', 'Tetor', 'Nëntor', 'Dhjetor'];
 const countryName = (code) => countries.find(([value]) => value === code)?.[1] || code;
 const monthName = (value) => months[Number(value) - 1] || value;
-const storedRecords = () => {
-  try {
-    const value = JSON.parse(localStorage.getItem('bt_tax_return_records') || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch { return []; }
-};
-
+const categoryNames = { FUEL: 'Karburant', TOLL: 'Pagesë rruge', BUS_STATION: 'Stacion autobusi', HOTEL: 'Hotel', OTHER: 'Tjetër', UNKNOWN: 'E panjohur' };
+const fieldNames = { city: 'Qyteti', time: 'Ora', description: 'Përshkrimi', net_amount: 'Shuma neto', vat_rate: 'Norma TVSH', vat_amount: 'TVSH', registration_number: 'Targa', driver_name: 'Shoferi', fuel_type: 'Lloji i karburantit', quantity_liters: 'Litra', price_per_liter: 'Çmimi për litër' };
 export default function TaxReturnReports() {
-  const [records] = useState(storedRecords);
+  const [records] = useState(archiveRecords);
   const [path, setPath] = useState([]);
+  const [view, setView] = useState('folders');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [menu, setMenu] = useState('');
+  const [actionError, setActionError] = useState('');
   const [country, year, month] = path;
   const invoices = records.filter((record) => {
-    const date = new Date(record.created_at);
-    return record.data?.country === country && !Number.isNaN(date.getTime()) && String(date.getFullYear()) === year && String(date.getMonth() + 1).padStart(2, '0') === month;
+    const date = recordDate(record);
+    return record.data?.country === country && date && String(date.getFullYear()) === year && String(date.getMonth() + 1).padStart(2, '0') === month;
   });
+  const tableRecords = records.filter((record) => {
+    const date = recordDate(record);
+    return (!country || record.data?.country === country) && (!year || (date && String(date.getFullYear()) === year)) && (!month || (date && String(date.getMonth() + 1).padStart(2, '0') === month));
+  }).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const runDownload = async (kind) => { setMenu(''); setActionError(''); try { if (kind === 'month') await downloadMonth(invoices, country, year, month); else if (kind === 'report') await downloadReport(invoices, country, year, month); else if (!(await downloadInvoices(invoices, year, month, country))) setActionError('Nuk ka foto të ruajtura për këtë muaj.'); } catch { setActionError('Shkarkimi dështoi. Provoni përsëri.'); } };
   const open = (value) => setPath([...path, value]);
   const folder = (value, name = value) => <button type="button" key={value} className="bt-tax-folder" onClick={() => open(value)}><Folder size={25} /><span>{name}</span><ChevronRight size={17} /></button>;
   return <div className="bt-page bt-tax-return bt-tax-reports">
-    <header className="bt-page-header"><div><h1>Tax Return</h1><p className="bt-tax-concept-note">Kjo faqe është në përpunim. Struktura e dosjeve dhe raporti Excel janë për momentin vetëm koncept.</p></div></header>
+    <header className="bt-page-header"><div><h1>Tax Return</h1><p className="bt-tax-concept-note">Kjo faqe është në përpunim. Pamja e dosjeve dhe raportet janë koncept për organizimin e faturave të ruajtura në këtë pajisje.</p></div></header>
     <div className="bt-tax-report-filters">
       <label><span>Shteti</span><div><select aria-label="Shteti" value={country || ''} onChange={(event) => setPath(event.target.value ? [event.target.value] : [])}><option value="">Të gjitha shtetet</option>{countries.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></div></label>
       {country && <label><span>Viti</span><div><select aria-label="Viti" value={year || ''} onChange={(event) => setPath(event.target.value ? [country, event.target.value] : [country])}><option value="">Të gjithë vitet</option>{years.map((value) => <option key={value} value={value}>{value}</option>)}</select></div></label>}
       {year && <label><span>Muaji</span><div><select aria-label="Muaji" value={month || ''} onChange={(event) => setPath(event.target.value ? [country, year, event.target.value] : [country, year])}><option value="">Të gjithë muajt</option>{months.map((name, index) => <option key={name} value={String(index + 1).padStart(2, '0')}>{name}</option>)}</select></div></label>}
     </div>
+    <div className="bt-tax-view-bar"><span>Pamja</span><div role="group" aria-label="Mënyra e shfaqjes"><button type="button" className={view === 'folders' ? 'active' : ''} aria-pressed={view === 'folders'} onClick={() => setView('folders')}><LayoutGrid size={16} /> Dosjet</button><button type="button" className={view === 'rows' ? 'active' : ''} aria-pressed={view === 'rows'} onClick={() => setView('rows')}><List size={17} /> Rreshtat</button></div></div>
+    {month && <div className="bt-tax-month-actions"><button type="button" className="bt-btn-secondary" onClick={() => { void runDownload('month'); }}><Download size={16} /> Download Dokumentat për muajin</button></div>}
+    {actionError && <p className="bt-inline-error" role="alert">{actionError}</p>}
+    {view === 'folders' ?
     <section className="bt-tax-files" aria-label="Dosjet e faturave">
       <nav className="bt-tax-breadcrumb" aria-label="Vendndodhja"><button type="button" onClick={() => setPath([])}>Të gjitha shtetet</button>{path.map((value, index) => <span key={`${index}-${value}`}><ChevronRight size={15} /><button type="button" onClick={() => setPath(path.slice(0, index + 1))}>{index === 0 ? countryName(value) : index === 2 ? monthName(value) : value}</button></span>)}</nav>
       <div className="bt-tax-file-grid">
         {!country && countries.map(([value, name]) => folder(value, name))}
         {country && !year && years.map((value) => folder(value))}
         {year && !month && months.map((name, index) => folder(String(index + 1).padStart(2, '0'), name))}
-        {month && path.length === 3 && <><div className="bt-tax-file bt-tax-concept-file"><FileSpreadsheet size={24} /><span>raporti.xlsx</span><small>Koncept · Excel</small></div>{folder('invoices', 'invoices')}</>}
+        {month && path.length === 3 && <><div className="bt-tax-file bt-tax-concept-file bt-tax-file-action"><button type="button" className="bt-tax-file-main" onClick={() => setReportOpen(true)}><FileSpreadsheet size={24} /><span>raporti.xlsx</span><small>Shiko raportin</small></button><button type="button" className="bt-tax-file-more" aria-label="Veprimet e raportit" title="Veprimet e raportit" onClick={() => setMenu(menu === 'report' ? '' : 'report')}><MoreVertical size={19} /></button>{menu === 'report' && <div className="bt-tax-file-menu"><button type="button" onClick={() => { void runDownload('report'); }}><Download size={15} /> Download Excel</button></div>}</div><div className="bt-tax-folder bt-tax-file-action"><button type="button" className="bt-tax-file-main" onClick={() => open('invoices')}><Folder size={25} /><span>invoices</span><ChevronRight size={17} /></button><button type="button" className="bt-tax-file-more" aria-label="Veprimet e invoices" title="Veprimet e invoices" onClick={() => setMenu(menu === 'invoices' ? '' : 'invoices')}><MoreVertical size={19} /></button>{menu === 'invoices' && <div className="bt-tax-file-menu"><button type="button" onClick={() => { void runDownload('invoices'); }}><Download size={15} /> Download invoices</button></div>}</div></>}
         {path[3] === 'invoices' && (invoices.length ? invoices.map((record, index) => <div className="bt-tax-file" key={record.id || index}><FileText size={22} /><span>{record.data?.supplier || record.data?.invoice_number || `Fatura ${index + 1}`}</span><small>{record.data?.gross_amount != null ? `${record.data.gross_amount} ${record.data.currency || ''}` : 'Faturë'}</small></div>) : <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë muaj.</p>)}
       </div>
     </section>
+    : <section className="bt-tax-files bt-tax-table-section" aria-label="Faturat në tabelë"><div className="bt-tax-table-scroll"><table className="bt-tax-table"><thead><tr><th>Data</th><th>Shteti</th><th>Lloji</th><th>Furnizuesi</th><th>Nr. faturës</th><th>Shuma bruto</th><th>Detaje</th></tr></thead><tbody>{tableRecords.map((record, index) => { const data = record.data || {}; const details = { ...data, ...(data.fuel || {}) }; return <tr key={record.id || index}><td>{data.date || '—'}</td><td>{countryName(data.country) || '—'}</td><td>{categoryNames[data.category] || data.category || '—'}</td><td>{data.supplier || '—'}</td><td>{data.invoice_number || '—'}</td><td className="bt-tax-table-amount">{data.gross_amount != null ? `${data.gross_amount} ${data.currency || ''}` : '—'}</td><td><details><summary>Shiko</summary><dl>{Object.entries(fieldNames).filter(([key]) => details[key] != null && details[key] !== '').map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{String(details[key])}{key === 'vat_rate' ? '%' : ''}</dd></div>)}</dl></details></td></tr>; })}</tbody></table></div>{tableRecords.length === 0 && <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë përzgjedhje.</p>}</section>}
+    {reportOpen && <div className="bt-tax-report-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReportOpen(false); }}><section className={`bt-tax-report-modal ${country === 'AT' ? 'is-austria' : ''}`} role="dialog" aria-modal="true" aria-label={`Raporti ${countryName(country)} ${monthName(month)} ${year}`}><header><div><h2>{countryName(country)} · {monthName(month)} {year}</h2><p>Pasqyrë ditore sipas strukturës së Excel-it</p></div><button type="button" aria-label="Mbyll" onClick={() => setReportOpen(false)}><X size={20} /></button></header><div className="bt-tax-report-sheet"><table><thead><tr><th rowSpan="2">{monthName(month)}-{year.slice(-2)}</th>{reportGroups(country).map(([name], index) => <th colSpan="3" className={`bt-tax-report-band-${index}`} key={name}>{name}</th>)}<th colSpan="3" className="bt-tax-report-total">TOTAL</th></tr><tr>{reportGroups(country).map(([name], index) => ['NETTO', 'MWST', 'BRUTTO'].map((title) => <th className={`bt-tax-report-band-${index}`} key={`${name}-${title}`}>{title}</th>))}{['NETTO', 'MWST', 'BRUTTO'].map((title) => <th className="bt-tax-report-total" key={`total-${title}`}>{title}</th>)}</tr></thead><tbody>{reportRows(invoices, country).map((row) => { const amounts = reportGroups(country).map(([, key]) => row.groups[key]); return <tr key={row.date}><th>{row.date}</th>{amounts.flatMap((item, index) => ['net', 'vat', 'gross'].map((key) => <td className={`bt-tax-report-band-${index}`} key={`${index}-${key}`}>{item[key] ? item[key].toFixed(2) : '—'}</td>))}{['net', 'vat', 'gross'].map((key) => <td key={`total-${key}`} className="bt-tax-report-total">{amounts.reduce((sum, item) => sum + item[key], 0).toFixed(2)}</td>)}</tr>; })}{invoices.length > 0 && <tr className="bt-tax-report-grand-total"><th>TOTAL</th>{reportGroups(country).flatMap(([, key]) => ['net', 'vat', 'gross'].map((amountKey) => <td key={`${key}-${amountKey}`}>{reportRows(invoices, country).reduce((sum, row) => sum + row.groups[key][amountKey], 0).toFixed(2)}</td>))}{['net', 'vat', 'gross'].map((amountKey) => <td key={amountKey}>{reportRows(invoices, country).reduce((sum, row) => sum + reportGroups(country).reduce((groupSum, [, key]) => groupSum + row.groups[key][amountKey], 0), 0).toFixed(2)}</td>)}</tr>}</tbody></table>{invoices.length === 0 && <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë muaj.</p>}</div><footer><button type="button" className="bt-btn-secondary" onClick={() => { void runDownload('report'); }}><Download size={16} /> Download Excel</button></footer></section></div>}
   </div>;
 }

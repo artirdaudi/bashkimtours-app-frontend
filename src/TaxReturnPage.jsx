@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
+import { saveInvoiceImage } from './taxReturnArchive';
 import { SCAN_CONFIG, IMAGE_ENHANCEMENT_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, enhanceDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
@@ -267,10 +268,12 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const register = () => {
     if (!result || registering) return;
     setRegistering(true);
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         const records = JSON.parse(localStorage.getItem('bt_tax_return_records') || '[]');
-        records.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), data: result });
+        const id = crypto.randomUUID();
+        await saveInvoiceImage(id, file);
+        records.push({ id, created_at: new Date().toISOString(), data: result });
         localStorage.setItem('bt_tax_return_records', JSON.stringify(records));
         scanAnother();
       } catch { setRequestError('Regjistrimi nuk u ruajt në këtë pajisje. Provoni përsëri.'); setRequestStatus('error'); }
