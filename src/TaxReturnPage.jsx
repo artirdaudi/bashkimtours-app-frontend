@@ -234,6 +234,8 @@ export default function TaxReturnPage() {
     cancelExtraction();
     setScannerHadCapture(true);
     setFile(image); setRawFile(raw); setEnhancementMode('normal'); setUrl(URL.createObjectURL(image));
+    setScannerOpen(false);
+    void extract(image);
   };
   const changeEnhancement = async (mode) => {
     if (mode === enhancementMode || !rawFile || requestRef.current) return;
@@ -246,15 +248,13 @@ export default function TaxReturnPage() {
       const config = enhancementModes.find((entry) => entry.id === mode).config;
       const output = config ? enhanceDocument(await loadOpenCv(), canvas, config) : canvas;
       const blob = await canvasBlob(output);
-      const image = new File([blob], 'fatura.jpg', { type: 'image/jpeg' });
-      setEnhancementMode(mode); setFile(image); setUrl(URL.createObjectURL(image));
-      void extract(image);
+      setEnhancementMode(mode); setUrl(URL.createObjectURL(blob));
     } catch { setEnhancementError('Përmirësimi i fotos dështoi. Provoni një nivel tjetër.'); }
   };
   const retake = () => { cancelExtraction(); setScannerHadCapture(false); setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
   const scanAnother = () => { setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
   return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>
-    {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => { setScannerOpen(false); if (file) void extract(file); }} />, document.body)
+    {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
       : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={requestStatus} error={requestError} seconds={seconds} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
