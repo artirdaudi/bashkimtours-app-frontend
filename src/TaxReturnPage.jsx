@@ -177,14 +177,15 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
   </section>;
 
 }
-export default function TaxReturnPage() {
-  const [scannerOpen, setScannerOpen] = useState(false);
+export default function TaxReturnPage({ autoOpen = false }) {
+  const [scannerOpen, setScannerOpen] = useState(autoOpen);
   const [scannerHadCapture, setScannerHadCapture] = useState(false);
   const [file, setFile] = useState(null), [url, setUrl] = useState('');
   const [rawFile, setRawFile] = useState(null), [enhancementMode, setEnhancementMode] = useState('normal');
   const [enhancementError, setEnhancementError] = useState('');
   const [result, setResult] = useState(null), [requestStatus, setRequestStatus] = useState('idle');
   const [requestError, setRequestError] = useState(''), [seconds, setSeconds] = useState(0);
+  const [registering, setRegistering] = useState(false);
   const requestRef = useRef(null), timerRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); clearInterval(timerRef.current); }, []);
@@ -253,9 +254,32 @@ export default function TaxReturnPage() {
   };
   const retake = () => { cancelExtraction(); setScannerHadCapture(false); setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
   const scanAnother = () => { setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
+  useEffect(() => {
+    const reopen = () => { cancelExtraction(); setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
+    window.addEventListener('bt-tax-scan-again', reopen);
+    return () => window.removeEventListener('bt-tax-scan-again', reopen);
+  }, []);
+  const editResult = (key, value, nested = false) => {
+    const numeric = ['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'quantity_liters', 'price_per_liter'].includes(key);
+    const next = numeric ? value === '' ? null : Number(value) : value || null;
+    setResult((current) => nested ? { ...current, fuel: { ...current.fuel, [key]: next } } : { ...current, [key]: next, ...(key === 'category' ? { fuel: value === 'FUEL' ? current.fuel || { fuel_type: null, quantity_liters: null, price_per_liter: null } : null } : {}) });
+  };
+  const register = () => {
+    if (!result || registering) return;
+    setRegistering(true);
+    setTimeout(() => {
+      try {
+        const records = JSON.parse(localStorage.getItem('bt_tax_return_records') || '[]');
+        records.push({ id: crypto.randomUUID(), created_at: new Date().toISOString(), data: result });
+        localStorage.setItem('bt_tax_return_records', JSON.stringify(records));
+        scanAnother();
+      } catch { setRequestError('Regjistrimi nuk u ruajt në këtë pajisje. Provoni përsëri.'); setRequestStatus('error'); }
+      setRegistering(false);
+    }, 500);
+  };
   return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>
     {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
-      : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={requestStatus} error={requestError} seconds={seconds} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
+      : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={registering ? 'registering' : requestStatus} error={requestError} seconds={seconds} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onEdit={editResult} onRegister={register} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
 }

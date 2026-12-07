@@ -28,6 +28,9 @@
 .bt-tax-primary-fields > div { display: grid; gap: 5px; padding: 12px; border-radius: 10px; background: #eff6ff; }
 .bt-tax-primary-fields span { color: #64748b; font-size: 12px; }
 .bt-tax-primary-fields strong { color: #123a6a; font-size: 17px; }
+.bt-tax-primary-fields select, .bt-tax-field select, .bt-tax-editable input { width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #172033; font: inherit; }
+.bt-tax-editable button { width: 100%; min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; cursor: text; }
+.bt-tax-editable button:hover { color: #1d4ed8; text-decoration: underline; }
 .bt-tax-image-panel img { display: block; width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 8px; background: #f1f5f9; }
 .bt-tax-photo-wrap { position: relative; }
 .bt-tax-enhancement-modes { position: absolute; top: 50%; left: 12px; display: grid; gap: 9px; transform: translateY(-50%); }
@@ -37,6 +40,9 @@
 .bt-tax-enhancement-modes button.is-active span { background: #38e9a9; border-color: #38e9a9; }
 .bt-tax-image-meta { margin-top: 12px; }
 .bt-tax-image-meta p { margin: 4px 0; color: #64748b; font-size: 13px; }
+.bt-tax-image-meta > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bt-tax-register-small { padding: 5px 9px; border: 1px solid #2563eb; border-radius: 7px; background: #fff; color: #1d4ed8; font-weight: 700; cursor: pointer; }
+.bt-tax-register-bottom { margin-top: 18px; }
 .bt-tax-fields { display: grid; gap: 0; margin: 0; }
 .bt-tax-field { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; }
 .bt-tax-field dt { color: #64748b; overflow-wrap: anywhere; }

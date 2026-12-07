@@ -99,7 +99,8 @@ export default function BashkimToursApp() {
           <Route path="arka" element={<MaarifCashPage />} />
         </Route>
         <Route path="account" element={<AccountPage />} />
-        <Route path="tax-return" element={<TaxReturnPage />} />
+        <Route path="tax-return/scan" element={<TaxReturnPage autoOpen />} />
+        <Route path="tax-return" element={<div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Tax Return Raporte</h1><p>Këtu do të shfaqen raportet e deklarimit tatimor.</p></div></header></div>} />
         <Route path="income" element={<IncomePage />} />
         <Route path="gps" element={<GpsTabs />}>
           <Route index element={<GpsPage />} />
