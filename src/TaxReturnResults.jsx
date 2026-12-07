@@ -15,12 +15,13 @@ const vehicleFields = ['registration_number', 'driver_name'];
 const visibleFields = (category) => category === 'FUEL' ? [...commonFields, ...vehicleFields] : category === 'TOLL' || category === 'BUS_STATION' ? [...commonFields, ...vehicleFields] : commonFields;
 const display = (key, value) => value == null || value === '' ? '—' : key === 'fuel_type' ? fuelTypes[value] || value : key === 'vat_rate' ? `${value}%` : String(value);
 
-export default function TaxReturnResults({ file, imageUrl, result, status, error, seconds, onRetry, onScanAnother }) {
+export default function TaxReturnResults({ file, imageUrl, result, status, error, seconds, enhancementModes, enhancementMode, enhancementError, onEnhancementChange, onRetry, onScanAnother }) {
   const fields = result && typeof result === 'object' ? visibleFields(result.category) : [];
   return <div className="bt-tax-results">
     <section className="bt-tax-image-panel">
-      <div className="bt-tax-image-header"><h2>Fatura e skanuar</h2><div className="bt-tax-result-actions"><button type="button" className="bt-btn-secondary" disabled={status === 'loading'} onClick={onRetry}><RotateCcw size={17} /> Përsërit</button><button type="button" className="bt-btn-primary" disabled={status === 'loading'} onClick={onScanAnother}><ScanLine size={17} /> Skano tjetër</button></div></div>
-      <img src={imageUrl} alt="Fatura e skanuar dhe e dërguar në API" />
+      <div className="bt-tax-image-header"><h2>Fatura e skanuar</h2>{status !== 'loading' && <div className="bt-tax-result-actions"><button type="button" className="bt-btn-secondary" onClick={onRetry}><RotateCcw size={17} /> Përsërit</button><button type="button" className="bt-btn-primary" onClick={onScanAnother}><ScanLine size={17} /> Skano tjetër</button></div>}</div>
+      <div className="bt-tax-photo-wrap"><img src={imageUrl} alt="Fatura e skanuar dhe e dërguar në API" />{status === 'success' && <div className="bt-tax-enhancement-modes" role="group" aria-label="Përmirësimi i fotos">{enhancementModes.map((mode) => <button key={mode.id} type="button" className={mode.id === enhancementMode ? 'is-active' : ''} aria-label={mode.label} aria-pressed={mode.id === enhancementMode} title={mode.label} onClick={() => onEnhancementChange(mode.id)}><span aria-hidden="true" /></button>)}</div>}</div>
+      {enhancementError && <p className="bt-inline-error" role="alert">{enhancementError}</p>}
       <div className="bt-tax-image-meta"><p>Madhësia e dërguar: {(file.size / 1024 / 1024).toFixed(2)} MB</p><p>Koha e përpunimit: {seconds.toFixed(2)} s</p></div>
     </section>
     <section className="bt-tax-data-panel" aria-live="polite">
