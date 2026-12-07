@@ -1,8 +1,8 @@
 import opencvUrl from '@techstark/opencv-js/dist/opencv.js?url';
 export const SCAN_CONFIG = {
   stabilityThreshold: 0.03,
-  requiredStableFrames: 4,
-  stabilityWindowSize: 5,
+  requiredStableFrames: 8,
+  stabilityWindowSize: 9,
   checkIntervalMs: 120,
   edgeMargin: 4,
   minAreaRatio: 0.12,
