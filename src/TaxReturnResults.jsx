@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { RotateCcw, ScanLine } from 'lucide-react';
 
 const labels = {
-  supplier: 'Furnizuesi', country: 'Shteti', invoice_number: 'Numri i faturës',
-  date: 'Data', time: 'Ora', expense_category: 'Kategoria e shpenzimit',
-  items: 'Artikujt', description: 'Përshkrimi', quantity: 'Sasia', unit: 'Njësia',
-  unit_price: 'Çmimi për njësi', net_amount: 'Shuma neto', vat_rate: 'Norma e TVSH-së',
-  vat_amount: 'Shuma e TVSH-së', gross_amount: 'Shuma bruto', currency: 'Valuta',
+  category: 'Kategoria', supplier: 'Furnizuesi', country: 'Shteti', city: 'Qyteti',
+  invoice_number: 'Numri i faturës', registration_number: 'Numri i regjistrimit',
+  driver_name: 'Emri i shoferit', date: 'Data', time: 'Ora', description: 'Përshkrimi',
+  net_amount: 'Shuma neto', vat_rate: 'Norma e TVSH-së', vat_amount: 'Shuma e TVSH-së',
+  gross_amount: 'Shuma bruto', currency: 'Valuta', fuel: 'Karburanti',
+  fuel_type: 'Lloji i karburantit', quantity_liters: 'Sasia (litra)',
+  price_per_liter: 'Çmimi për litër',
 };
+const categories = { FUEL: 'Karburant', TOLL: 'Pagesë rruge', BUS_STATION: 'Stacion autobusi', HOTEL: 'Hotel', OTHER: 'Tjetër', UNKNOWN: 'E panjohur' };
+const fuelTypes = { DIESEL: 'Naftë', PETROL: 'Benzinë', ADBLUE: 'AdBlue', LPG: 'LPG', CNG: 'CNG', OTHER: 'Tjetër' };
 const label = (key) => labels[key] || key.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
-const scalar = (value) => value == null ? '—' : typeof value === 'boolean' ? value ? 'Po' : 'Jo' : String(value);
+const scalar = (value, key) => value == null ? '—' : key === 'category' ? categories[value] || value : key === 'fuel_type' ? fuelTypes[value] || value : key === 'vat_rate' ? `${value}%` : typeof value === 'boolean' ? value ? 'Po' : 'Jo' : String(value);
 
-function ResultValue({ value, depth = 0 }) {
+function ResultValue({ value, depth = 0, field }) {
   if (Array.isArray(value)) {
     if (!value.length) return <span>—</span>;
     return <div className="bt-tax-array">{value.map((entry, index) => <section key={index} className="bt-tax-array-item"><strong>#{index + 1}</strong><ResultValue value={entry} depth={depth + 1} /></section>)}</div>;
@@ -19,9 +23,9 @@ function ResultValue({ value, depth = 0 }) {
   if (value !== null && typeof value === 'object') {
     const entries = Object.entries(value);
     if (!entries.length) return <span>—</span>;
-    return <dl className={`bt-tax-fields${depth ? ' bt-tax-fields-nested' : ''}`}>{entries.map(([key, entry]) => <div key={key} className="bt-tax-field"><dt>{label(key)}</dt><dd><ResultValue value={entry} depth={depth + 1} /></dd></div>)}</dl>;
+    return <dl className={`bt-tax-fields${depth ? ' bt-tax-fields-nested' : ''}`}>{entries.map(([key, entry]) => <div key={key} className="bt-tax-field"><dt>{label(key)}</dt><dd><ResultValue value={entry} depth={depth + 1} field={key} /></dd></div>)}</dl>;
   }
-  return <span>{scalar(value)}</span>;
+  return <span>{scalar(value, field)}</span>;
 }
 export default function TaxReturnResults({ file, imageUrl, result, status, error, seconds, onRetry, onScanAnother }) {
   const [copyMessage, setCopyMessage] = useState('');
