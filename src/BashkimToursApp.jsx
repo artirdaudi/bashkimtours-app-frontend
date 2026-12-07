@@ -38,6 +38,7 @@ import MonthlyPaymentsPage from "./MonthlyPaymentsPage";
 import StudentDebtsPage from "./StudentDebtsPage";
 import ScanPage from "./ScanPage";
 import TaxReturnPage from "./TaxReturnPage";
+import TaxReturnReports from "./TaxReturnReports";
 import PublicStudentPage from "./PublicStudentPage";
 import "./bashkimtours.css";
 import logo from "./assets/bashkimtours_logo.png";
@@ -100,7 +101,7 @@ export default function BashkimToursApp() {
         </Route>
         <Route path="account" element={<AccountPage />} />
         <Route path="tax-return/scan" element={<TaxReturnPage autoOpen />} />
-        <Route path="tax-return" element={<div className="bt-page bt-tax-return"><header className="bt-page-header"><div><h1>Tax Return Raporte</h1><p>Këtu do të shfaqen raportet e deklarimit tatimor.</p></div></header></div>} />
+        <Route path="tax-return" element={<TaxReturnReports />} />
         <Route path="income" element={<IncomePage />} />
         <Route path="gps" element={<GpsTabs />}>
           <Route index element={<GpsPage />} />

@@ -59,7 +59,7 @@ export default function DashboardLayout() {
   const activeModuleMeta = location.pathname === "/autobusat" ? { title: "Autobusët", description: "Regjistri i autobusëve", icon: Bus }
     : location.pathname === "/shoferat" ? { title: "Shoferat dhe Staff", description: "Shoferët dhe personeli", icon: UsersRound }
     : location.pathname === "/tax-return/scan" ? { title: "Skano", description: "Skanimi i faturave", icon: ScanLine }
-    : location.pathname === "/tax-return" ? { title: "Tax Return Raporte", description: "Raportet tatimore", icon: ScanLine }
+    : location.pathname === "/tax-return" ? { title: "Tax Return", description: "Raportet tatimore", icon: ScanLine }
     : location.pathname.startsWith("/settings/") || location.pathname === "/messages" ? { title: "Cilësimet", description: "Llogaritë dhe konfigurimi", icon: Settings }
     : location.pathname === "/account" ? { title: "Llogaria ime", description: "Profili dhe të dhënat e mia", icon: UserCircle }
     : moduleMeta[module];
@@ -133,8 +133,8 @@ export default function DashboardLayout() {
             <span>Shoferat dhe Staff</span>
           </NavLink>
           <hr className="bt-nav-separator" />
-          <NavLink to="/tax-return/scan" className="bt-tax-nav-feature" onClick={() => { setOpen(false); if (location.pathname === '/tax-return/scan') window.dispatchEvent(new Event('bt-tax-scan-again')); }}><ScanLine /><span>Skano</span></NavLink>
-          <NavLink to="/tax-return" className="bt-tax-nav-feature" onClick={() => setOpen(false)}><ScanLine /><span>Tax Return Raporte</span><small className="bt-tax-nav-ribbon">Në përpunim</small></NavLink>
+          <NavLink to="/tax-return/scan" className="bt-tax-nav-feature" onClick={() => { setOpen(false); if (location.pathname === '/tax-return/scan') window.dispatchEvent(new Event('bt-tax-scan-again')); }}><ScanLine /><span>Skano</span><small className="bt-tax-nav-ribbon">Në përpunim</small></NavLink>
+          <NavLink to="/tax-return" className="bt-tax-nav-feature" onClick={() => setOpen(false)}><ScanLine /><span>Tax Return</span><small className="bt-tax-nav-ribbon">Në përpunim</small></NavLink>
           <NavLink className="bt-pwa-settings-link" to="/settings/accounts-roles" onClick={() => setOpen(false)}><Settings /><span>Cilësimet</span></NavLink>
           <div className="bt-settings-group">
             <button
