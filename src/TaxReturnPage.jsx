@@ -3,10 +3,16 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
-import { SCAN_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, enhanceDocument, canvasBlob } from './invoiceScanner';
+import { SCAN_CONFIG, IMAGE_ENHANCEMENT_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, enhanceDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
 const initialHint = 'Vendosni faturën në kornizë';
+const enhancementModes = [
+  { id: 'none', label: 'Pa përmirësim', config: null },
+  { id: 'soft', label: 'I lehtë', config: { ...IMAGE_ENHANCEMENT_CONFIG, contrast: 1.15, sharpening: 0.2 } },
+  { id: 'normal', label: 'Normal', config: IMAGE_ENHANCEMENT_CONFIG },
+  { id: 'strong', label: 'I fortë', config: { ...IMAGE_ENHANCEMENT_CONFIG, contrast: 1.55, sharpening: 0.75 } },
+];
 function cameraMessage(error) {
   if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') return 'Qasja në kamerë u refuzua. Lejojeni kamerën te cilësimet e shfletuesit dhe provoni përsëri.';
   if (error?.name === 'NotFoundError') return 'Nuk u gjet kamerë në këtë pajisje.';
@@ -19,6 +25,7 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
   const [stage, setStage] = useState('loading'), [hint, setHint] = useState(initialHint), [error, setError] = useState('');
   const [preview, setPreview] = useState(''), [crop, setCrop] = useState(null), [adjust, setAdjust] = useState(false);
   const [enhancementFallback, setEnhancementFallback] = useState(null);
+  const [enhancementMode, setEnhancementMode] = useState('normal');
   const [rotation, setRotation] = useState(0), [countdown, setCountdown] = useState(100);
   const [sourceImage, setSourceImage] = useState(''), [sourceSize, setSourceSize] = useState({ width: 1, height: 1 });
   const stageRef = useRef(stage);
@@ -37,7 +44,7 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
     if (angle) { const rotated = document.createElement('canvas'); rotated.width = output.height; rotated.height = output.width; const pen = rotated.getContext('2d'); pen.translate(rotated.width / 2, rotated.height / 2); pen.rotate(angle * Math.PI / 180); pen.drawImage(output, -output.width / 2, -output.height / 2); output = rotated; }
     correctedRef.current = output;
     let enhanced;
-    try { enhanced = enhanceDocument(cvRef.current, output); }
+    try { enhanced = enhancementMode === 'none' ? output : enhanceDocument(cvRef.current, output, enhancementModes.find((mode) => mode.id === enhancementMode).config); }
     catch (cause) {
       const fallback = await canvasBlob(output);
       setEnhancementFallback(fallback); setPreview(URL.createObjectURL(fallback));
@@ -118,7 +125,7 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
     if (stage !== 'preview' || adjust) return undefined;
     const began = performance.now();
     const interval = setInterval(() => {
-      const remaining = Math.max(0, 100 - (performance.now() - began) / 20);
+      const remaining = Math.max(0, 100 - (performance.now() - began) / 60);
       setCountdown(remaining);
       if (remaining === 0) { clearInterval(interval); continueRef.current(); }
     }, 40);
@@ -132,11 +139,23 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
     setStage('processing');
     try {
       const blob = await render(sourceRef.current, points, angle);
-      onCaptured(new File([blob], `fatura-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+      onCaptured(new File([blob], 'fatura.jpg', { type: 'image/jpeg' }));
       setCountdown(100); setStage('preview'); setAdjust(false);
     } catch { setError('Fatura nuk mund të përpunohej. Provoni përsëri.'); setStage('preview'); }
   };
   const rotate = () => { void emitProcessed(crop, (rotation + 90) % 360); };
+  const changeEnhancement = async (mode) => {
+    if (mode === enhancementMode || !correctedRef.current) return;
+    setStage('processing'); setEnhancementMode(mode);
+    try {
+      const config = enhancementModes.find((entry) => entry.id === mode).config;
+      const output = config ? enhanceDocument(cvRef.current, correctedRef.current, config) : correctedRef.current;
+      const blob = await canvasBlob(output);
+      setPreview(URL.createObjectURL(blob));
+      onCaptured(new File([blob], 'fatura.jpg', { type: 'image/jpeg' }));
+      setCountdown(100); setStage('preview');
+    } catch { setError('Ky nivel përmirësimi nuk mund të zbatohej.'); setStage('preview'); }
+  };
   const retake = () => { onRetake(); void start(); };
   const retryEnhancement = async () => {
     if (!correctedRef.current) return;
@@ -157,6 +176,7 @@ function DocumentScanner({ onCaptured, onRetake, onContinue, onClose }) {
       {stage === 'preview' && adjust && <div className="bt-invoice-adjust" style={{ aspectRatio: `${sourceSize.width} / ${sourceSize.height}` }}><img src={sourceImage} alt="Fatura origjinale për rregullimin e prerjes" /><svg viewBox={`0 0 ${sourceSize.width} ${sourceSize.height}`} preserveAspectRatio="none"><polygon points={crop.map((p) => `${p.x},${p.y}`).join(' ')} /></svg>{crop.map((p, i) => <button key={i} aria-label={`Lëvizni këndin ${i + 1}`} className="bt-invoice-handle" style={{ left: `${p.x / sourceSize.width * 100}%`, top: `${p.y / sourceSize.height * 100}%` }} onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)} onPointerMove={(event) => { if (event.buttons) updateCrop(event, i); }} />)}</div>}
       {(stage === 'error' || stage === 'paused') && <p role="alert">{error || 'Kamera u ndal. Provoni përsëri.'}</p>}
     </div>
+    {stage === 'preview' && !adjust && <div className="bt-invoice-enhancement-modes" role="group" aria-label="Përmirësimi i fotos">{enhancementModes.map((mode) => <button key={mode.id} type="button" className={mode.id === enhancementMode ? 'is-active' : ''} aria-label={mode.label} aria-pressed={mode.id === enhancementMode} title={mode.label} onClick={() => { void changeEnhancement(mode.id); }}><span aria-hidden="true" /></button>)}</div>}
     {stage === 'preview' && !adjust && <div className="bt-invoice-countdown" aria-label="Koha për rregullime" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(countdown)}><span style={{ width: `${countdown}%` }} /></div>}
     <div className="bt-invoice-toolbar">
       {stage === 'preview' && <button className="bt-invoice-icon bt-invoice-retake" type="button" aria-label="Rifotografo" title="Rifotografo" onClick={retake}><Undo2 /></button>}
@@ -225,13 +245,11 @@ export default function TaxReturnPage() {
     cancelExtraction();
     setScannerHadCapture(true);
     setFile(image); setUrl(URL.createObjectURL(image));
-    setScannerOpen(false);
-    void extract(image);
   };
   const retake = () => { cancelExtraction(); setScannerHadCapture(false); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
   const scanAnother = () => { setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
   return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>
-    {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
+    {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => { setScannerOpen(false); if (file) void extract(file); }} />, document.body)
       : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={requestStatus} error={requestError} seconds={seconds} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
