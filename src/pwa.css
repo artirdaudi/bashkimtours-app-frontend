@@ -294,12 +294,20 @@ html.bt-pwa-standalone .bt-login-page.is-exiting .bt-submit { background: #15803
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(2)::before { content: "Telefoni"; }
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(6)::before { content: "CD"; }
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(7)::before { content: "Licenca"; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(8)::before { content: "Pozicioni i punës"; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9)::before { content: "Dokumentet"; }
   html.bt-pwa-standalone .bt-document-types-table tbody td:nth-child(2)::before { content: "Koment"; flex: 0 0 76px; }
   html.bt-pwa-standalone :is(.bt-shoferat-page, .bt-document-types-page) { padding: 18px 14px calc(84px + env(safe-area-inset-bottom)); }
   html.bt-pwa-standalone :is(.bt-shoferat-page, .bt-document-types-page) .bt-page-header { align-items: center; gap: 12px; margin-bottom: 16px; }
   html.bt-pwa-standalone :is(.bt-shoferat-page, .bt-document-types-page) .bt-page-header h1 { font-size: clamp(22px, 6vw, 27px); }
   html.bt-pwa-standalone :is(.bt-shoferat-page, .bt-document-types-page) .bt-page-header > button { flex: none; width: 48px; height: 48px; min-height: 48px; margin: 0; padding: 0; border-radius: 14px; font-size: 0; }
   html.bt-pwa-standalone .bt-shoferat-notice { margin-bottom: 14px; padding: 10px 12px; font-size: 12px; }
+  html.bt-pwa-standalone .bt-shoferat-page .bt-page-header { flex-wrap: wrap; }
+  html.bt-pwa-standalone .bt-shoferat-header-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; gap: 8px; }
+  html.bt-pwa-standalone .bt-shoferat-header-actions button { min-height: 44px; white-space: nowrap; }
+  html.bt-pwa-standalone .bt-shoferat-position-tabs { gap: 2px; margin-bottom: 14px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  html.bt-pwa-standalone .bt-shoferat-position-tabs::-webkit-scrollbar { display: none; }
+  html.bt-pwa-standalone .bt-shoferat-position-tabs button { min-height: 44px; padding: 10px 13px; scroll-snap-align: start; }
   html.bt-pwa-standalone .bt-shoferat-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   html.bt-pwa-standalone .bt-shoferat-search,
   html.bt-pwa-standalone .bt-accounts-search { width: 100%; max-width: none; min-width: 0; min-height: 48px; }
@@ -317,9 +325,21 @@ html.bt-pwa-standalone .bt-login-page.is-exiting .bt-submit { background: #15803
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(7)::before { flex: 0 0 76px; }
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(3),
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(4),
-  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(5),
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(5) { display: none; }
   html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(8),
-  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9) { display: none; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9) { display: block; padding-top: 10px; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(8)::before,
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9)::before { display: block; margin-bottom: 7px; }
+  html.bt-pwa-standalone .bt-shoferat-position-cell .bt-charter-reference-picker { width: 100%; }
+  html.bt-pwa-standalone .bt-shoferat-position-cell .bt-charter-reference-picker input { min-height: 44px; font-size: 16px; }
+  html.bt-pwa-standalone .bt-shoferat-position-cell .bt-charter-reference-toggle { top: 4px; height: 36px; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9) .bt-driver-documents { justify-items: start; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(9) .bt-driver-documents > button { min-height: 44px; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(10) { display: flex; justify-content: flex-end; padding-top: 10px; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(10)::before { display: none; }
+  html.bt-pwa-standalone .bt-shoferat-table tbody td:nth-child(10) .bt-shoferat-row-actions button { min-width: 44px; min-height: 44px; }
+  html.bt-pwa-standalone .bt-shoferat-table.hide-driver-dates tr > :nth-child(6),
+  html.bt-pwa-standalone .bt-shoferat-table.hide-driver-dates tr > :nth-child(7) { display: none; }
   html.bt-pwa-standalone .bt-shoferat-table tbody tr::after { content: "›"; position: absolute; top: 19px; right: 17px; color: #8ca0ae; font-size: 27px; line-height: 1; }
   html.bt-pwa-standalone .bt-shoferat-pages button { width: 44px; height: 44px; }
 
@@ -335,13 +355,14 @@ html.bt-pwa-standalone .bt-login-page.is-exiting .bt-submit { background: #15803
   html.bt-pwa-standalone .bt-document-types-table .bt-role-actions { width: 100%; }
   html.bt-pwa-standalone .bt-document-types-table .bt-role-actions button { width: 100%; }
 
-  html.bt-pwa-standalone .bt-modal-backdrop:has(:is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal)) { align-items: stretch; padding: 0; }
-  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) { display: flex; flex-direction: column; width: 100%; height: var(--bt-visible-height, 100dvh); max-height: var(--bt-visible-height, 100dvh); border-radius: 0; }
-  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) > header { flex: none; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
-  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) > header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
-  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) .bt-modal-body { flex: 1; min-height: 0; max-height: none; padding: 18px 16px max(24px, env(safe-area-inset-bottom)); }
+  html.bt-pwa-standalone .bt-modal-backdrop:has(:is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-shoferat-inactive-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal)) { align-items: stretch; padding: 0; }
+  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-shoferat-inactive-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) { display: flex; flex-direction: column; width: 100%; height: var(--bt-visible-height, 100dvh); max-height: var(--bt-visible-height, 100dvh); border-radius: 0; }
+  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-shoferat-inactive-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) > header { flex: none; align-items: center; gap: 10px; padding: max(14px, env(safe-area-inset-top)) 16px 14px; }
+  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-shoferat-inactive-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) > header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+  html.bt-pwa-standalone :is(.bt-shoferat-profile-modal, .bt-shoferat-form-modal, .bt-shoferat-inactive-modal, .bt-document-upload-modal, .bt-document-viewer-modal, .bt-document-type-modal) .bt-modal-body { flex: 1; min-height: 0; max-height: none; padding: 18px 16px max(24px, env(safe-area-inset-bottom)); }
   html.bt-pwa-standalone .bt-shoferat-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   html.bt-pwa-standalone .bt-shoferat-detail-grid > div { min-width: 0; }
+  @media (max-width: 480px) { html.bt-pwa-standalone .bt-shoferat-detail-grid { grid-template-columns: minmax(0, 1fr); } }
   html.bt-pwa-standalone .bt-shoferat-form { grid-template-columns: minmax(0, 1fr); }
   html.bt-pwa-standalone .bt-shoferat-form input,
   html.bt-pwa-standalone .bt-shoferat-form .bt-charter-reference-picker input,
