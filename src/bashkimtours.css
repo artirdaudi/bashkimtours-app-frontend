@@ -6752,8 +6752,13 @@
 .bt-shoferat-notice { margin: 0 0 22px; padding: 14px 18px; border: 1px solid #f1d68d; border-radius: 12px; background: #fff8e5; color: #735615; font-weight: 700; }
 .bt-autobusat-page .bt-accounts-tabs { margin-bottom: 16px; }
 .bt-shoferat-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.bt-shoferat-position-tabs { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; margin: 0 0 18px; border-bottom: 1px solid #dce5eb; }
+.bt-shoferat-position-tabs button { flex: none; padding: 10px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #637582; font: 600 13px inherit; white-space: nowrap; cursor: pointer; }
+.bt-shoferat-position-tabs button.active { border-bottom-color: #185a88; color: #185a88; }
+.bt-shoferat-position-tabs button:hover { color: #185a88; }
 .bt-shoferat-header-actions, .bt-shoferat-row-actions { display: flex; align-items: center; gap: 8px; }
 .bt-shoferat-header-actions button, .bt-shoferat-inactive-row button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.bt-shoferat-header-actions .bt-shoferat-inactive-button { gap: 5px; padding: 7px 10px; font-size: 12px; white-space: nowrap; }
 .bt-shoferat-icon.bt-shoferat-deactivate { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: transparent; color: #a94a4a; }
 .bt-shoferat-icon.bt-shoferat-deactivate:hover { background: #fff0f0; color: #922d2d; }
 .bt-shoferat-icon.bt-shoferat-deactivate:disabled { opacity: .55; cursor: wait; }
@@ -6778,15 +6783,16 @@
 .bt-shoferat-table-wrap { overflow-x: hidden; border: 1px solid #dce5eb; border-radius: 14px; background: #fff; }
 .bt-shoferat-table { width: 100%; table-layout: fixed; border-collapse: collapse; white-space: normal; }
 .bt-shoferat-table th, .bt-shoferat-table td { overflow-wrap: anywhere; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(1) { width: 14%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(2) { width: 11%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(3) { width: 12%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(4) { width: 12%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(1) { width: 12%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(2) { width: 9%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(3) { width: 10%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(4) { width: 9%; }
 .bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(5) { width: 7%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(6) { width: 9%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(7) { width: 11%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(6) { width: 7%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(7) { width: 10%; }
 .bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(8) { width: 15%; }
-.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(9) { width: 9%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(9) { width: 14%; }
+.bt-shoferat-table:not(.bt-autobusat-table) th:nth-child(10) { width: 7%; }
 .bt-autobusat-page .bt-shoferat-table-wrap { overflow-x: auto; }
 .bt-autobusat-table { width: max-content; min-width: 100%; table-layout: auto; white-space: nowrap; }
 .bt-autobusat-table th, .bt-autobusat-table td { overflow-wrap: normal; }
@@ -6800,6 +6806,17 @@
 .bt-shoferat-table th:nth-child(7) { white-space: normal; }
 .bt-shoferat-table td { padding: clamp(6px, .65vw, 8px) clamp(6px, .8vw, 10px); border-top: 1px solid #edf1f4; font-size: clamp(12px, .95vw, 13px); }
 .bt-shoferat-table tbody tr:hover { background: #f8fbfc; }
+.bt-shoferat-table tbody tr:focus-within { position: relative; z-index: 2; }
+.bt-shoferat-page .bt-shoferat-table-wrap { overflow: visible; }
+.bt-shoferat-position-cell .bt-charter-reference-picker input { min-height: 38px; padding: 7px 32px 7px 10px; font-size: 13px; text-overflow: ellipsis; }
+.bt-shoferat-position-cell .bt-charter-reference-toggle { top: 1px; right: 1px; width: 30px; height: 36px; }
+.bt-shoferat-position-cell .bt-charter-reference-picker.is-open { z-index: 5; }
+.bt-shoferat-position-cell .bt-charter-reference-options { left: auto; right: 0; width: max(260px, 100%); max-width: calc(100vw - 32px); }
+.bt-shoferat-table .bt-driver-documents { gap: 4px; }
+.bt-shoferat-table .bt-driver-documents > span:not(.bt-document-operation-status) { color: #637582; font-size: 12px; }
+.bt-shoferat-table .bt-driver-documents > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; min-height: 38px; padding: 6px 10px; white-space: nowrap; overflow-wrap: normal; }
+.bt-shoferat-table .bt-driver-documents > button svg { flex: none; }
+.bt-shoferat-position-saving { display: block; margin-top: 3px; color: #637582; font-size: 11px; }
 .bt-shoferat-row { cursor: pointer; }
 .bt-shoferat-table td:has(.bt-driver-documents) { white-space: normal; min-width: 0; max-width: none; }
 .bt-driver-documents { display: grid; gap: 5px; justify-items: start; font-size: 12px; }
@@ -6856,6 +6873,7 @@
 .bt-shoferat-detail-grid span, .bt-shoferat-form label span { display: flex; align-items: center; gap: 5px; color: #637582; font-size: 13px; }
 .bt-shoferat-detail-grid strong { overflow-wrap: anywhere; }
 .bt-shoferat-form input { width: 100%; padding: 10px 12px; border: 1px solid #dce5eb; border-radius: 9px; font: inherit; }
+.bt-shoferat-form .bt-charter-reference-picker { width: 100%; }
 .bt-shoferat-form input.bt-shoferat-date-empty { color: transparent; }
 .bt-shoferat-form input.bt-shoferat-date-empty::-webkit-datetime-edit { color: transparent; }
 .bt-shoferat-form input.bt-shoferat-date-empty::-webkit-calendar-picker-indicator { opacity: 1; cursor: pointer; }
@@ -6959,6 +6977,9 @@
 .bt-role-status { padding: 5px 9px; border-radius: 99px; background: #f2f4f7; color: #667085; font-size: 12px; font-weight: 700; }
 .bt-role-status.active { background: #ecfdf3; color: #067647; }
 .bt-role-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bt-mobile-users-table td:last-child { white-space: nowrap; }
+.bt-accounts-roles-page .bt-role-actions { flex-wrap: nowrap; }
+.bt-accounts-roles-page .bt-role-actions button { flex: none; white-space: nowrap; }
 .bt-role-actions button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; font-size: 12px; }
 .bt-role-form { display: grid; gap: 18px; }
 .bt-role-form label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
@@ -6966,8 +6987,10 @@
 .bt-role-form .bt-role-checkbox { display: flex; align-items: center; gap: 9px; }
 .bt-role-checkbox input { width: 17px; height: 17px; }
 .bt-accounts-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--bt-line); }
+.bt-accounts-tabs { overflow-x: auto; }
 .bt-accounts-tabs button { padding: 11px 18px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--bt-muted); font: 600 14px inherit; cursor: pointer; }
 .bt-accounts-tabs button.active { border-bottom-color: var(--bt-blue); color: var(--bt-blue); }
+.bt-accounts-tabs button { flex: none; white-space: nowrap; }
 .bt-accounts-search { display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 10px 13px; border: 1px solid var(--bt-line); border-radius: 9px; background: #fff; color: var(--bt-muted); }
 .bt-accounts-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--bt-ink); font: inherit; }
 .bt-cash-register-detail { display: grid; gap: 12px; }
@@ -7131,8 +7154,9 @@
   .bt-shoferat-table tbody td:nth-child(5)::before { content: "Rroga"; }
   .bt-shoferat-table tbody td:nth-child(6)::before { content: "CD"; }
   .bt-shoferat-table tbody td:nth-child(7)::before { content: "Licenca"; }
-  .bt-shoferat-table tbody td:nth-child(8)::before { content: "Dokumenta"; }
-  .bt-shoferat-table tbody td:nth-child(9)::before { content: "Detajet"; }
+  .bt-shoferat-table:not(.bt-autobusat-table) tbody td:nth-child(8)::before { content: "Pozicioni i punës"; }
+  .bt-shoferat-table:not(.bt-autobusat-table) tbody td:nth-child(9)::before { content: "Dokumenta"; }
+  .bt-shoferat-table:not(.bt-autobusat-table) tbody td:nth-child(10)::before { content: "Detajet"; }
   .bt-autobusat-table tbody td:nth-child(n)::before { content: attr(data-label); }
   .bt-shoferat-table tbody td:has(.bt-driver-documents) { min-width: 0; max-width: none; }
   .bt-driver-documents { justify-items: end; text-align: left; }
@@ -7163,11 +7187,17 @@
   .bt-mobile-users-table td:nth-child(2)::before { content: "Roli"; }
   .bt-mobile-users-table td:nth-child(3)::before { content: "Statusi"; }
   .bt-mobile-users-table td:nth-child(4)::before { content: "Koment"; }
-  .bt-mobile-users-table td:nth-child(5)::before { content: "Veprimet"; }
+  .bt-mobile-users-table td:nth-child(5)::before { content: "Arkat"; }
+  .bt-mobile-users-table td:nth-child(6)::before { content: "Veprimet"; }
+  .bt-mobile-users-table td:last-child { flex-direction: column; align-items: stretch !important; text-align: left !important; white-space: normal; }
+  .bt-mobile-users-table td:last-child::before { flex: none !important; }
+  .bt-mobile-users-table td:last-child .bt-role-actions { display: flex; justify-content: flex-end; flex-wrap: nowrap; gap: 5px; width: 100%; }
+  .bt-mobile-users-table td:last-child .bt-role-actions button { flex: 1; min-width: 0; padding: 6px 4px; white-space: nowrap; }
   .bt-roles-table td:nth-child(1)::before { content: "Roli"; }
   .bt-roles-table td:nth-child(2)::before { content: "Përshkrimi"; }
   .bt-roles-table td:nth-child(3)::before { content: "Statusi"; }
   .bt-roles-table td:nth-child(4)::before { content: "Veprimet"; }
+  .bt-positions-table td:nth-child(1)::before { content: "Pozicioni"; }
   .bt-mobile-registers-table td:nth-child(1)::before { content: "Arka"; }
   .bt-mobile-registers-table td:nth-child(2)::before { content: "Gjendja"; }
   .bt-mobile-registers-table td:nth-child(3)::before { content: "Statusi"; }
@@ -7183,6 +7213,10 @@
   .bt-wa-table-detail-row { display: block; margin-top: -10px; }
   .bt-wa-table-detail-row td { display: block; width: 100%; padding: 12px; }
   :is(.bt-mobile-users-table, .bt-roles-table, .bt-mobile-registers-table, .bt-document-types-table, .bt-wa-table) .bt-role-actions { justify-content: flex-end; flex-wrap: wrap; }
+  .bt-accounts-roles-page :is(.bt-mobile-users-table, .bt-roles-table) .bt-role-actions { flex-wrap: nowrap; }
+  .bt-accounts-roles-page .bt-roles-table td:last-child { flex-direction: column; align-items: stretch; text-align: left; }
+  .bt-accounts-roles-page .bt-roles-table td:last-child::before { flex: none; }
+  .bt-accounts-roles-page .bt-roles-table td:last-child .bt-role-actions { width: 100%; }
   :is(.bt-mobile-users-table, .bt-roles-table, .bt-mobile-registers-table, .bt-document-types-table, .bt-wa-table) button { min-height: 44px; }
   .bt-accounts-table-wrap:has(> :is(.bt-mobile-users-table, .bt-roles-table, .bt-mobile-registers-table, .bt-document-types-table, .bt-wa-table)) { overflow-x: visible; }
 }
@@ -7202,7 +7236,7 @@
   .bt-charters-table { min-width: 0; }
   .bt-charters-table tbody td::before { content: attr(data-label) !important; }
 }
-.bt-charters-page .bt-shoferat-form select { width: 100%; padding: 10px 12px; border: 1px solid #dce5eb; border-radius: 9px; background: #fff; font: inherit; }
+.bt-charters-page .bt-shoferat-form .bt-charter-reference-picker { width: 100%; }
 .bt-charter-form { display: block; }
 .bt-charter-form-group { margin: 0 0 22px; padding: 16px; border: 1px solid #e2eaf0; border-radius: 12px; }
 .bt-charter-form-group legend { padding: 0 7px; color: #17364c; font-weight: 700; }

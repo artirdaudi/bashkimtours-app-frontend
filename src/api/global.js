@@ -139,6 +139,12 @@ export const shoferiApi = {
   select: (params) => api(`/shoferi/select${query(params)}`),
   setActive: (id, isActive) => api(`/shoferi/${id}/active`, { method: "PATCH", body: JSON.stringify({ is_active: isActive }) }),
 };
+export const jobPositionsApi = {
+  list: (params) => api(`/job-positions${query(params)}`),
+  create: (body) => api("/job-positions", { method: "POST", body: JSON.stringify(body) }),
+  update: (id, body) => api(`/job-positions/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  remove: (id) => api(`/job-positions/${id}`, { method: "DELETE" }),
+};
 
 export const transportCardsApi = {
   getForStudent: (studentId) => api(`/transport-cards/students/${studentId}`),

@@ -344,6 +344,7 @@ html.bt-pwa-standalone .bt-login-page.is-exiting .bt-submit { background: #15803
   html.bt-pwa-standalone .bt-shoferat-detail-grid > div { min-width: 0; }
   html.bt-pwa-standalone .bt-shoferat-form { grid-template-columns: minmax(0, 1fr); }
   html.bt-pwa-standalone .bt-shoferat-form input,
+  html.bt-pwa-standalone .bt-shoferat-form .bt-charter-reference-picker input,
   html.bt-pwa-standalone .bt-role-form :is(input, textarea) { min-height: 48px; font-size: 16px; }
   html.bt-pwa-standalone .bt-shoferat-actions { margin-top: 18px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   html.bt-pwa-standalone .bt-shoferat-actions button { min-height: 48px; }

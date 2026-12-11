@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmAction } from "./confirmAction";
-import { Pencil, Plus, RefreshCw, Search, ShieldCheck, UserCircle } from "lucide-react";
-import { authApi, cashRegistersApi, rolesApi, usersApi } from "./api";
+import { BriefcaseBusiness, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserCircle } from "lucide-react";
+import { authApi, cashRegistersApi, jobPositionsApi, rolesApi, usersApi } from "./api";
 import { Modal } from "./PortalPages";
 import { cashRegisterTypeLabel } from "./cashRegisterLabels";
 
 const emptyRole = { name: "", description: "", is_active: true };
+const emptyPosition = { name: "", description: "", is_active: true };
 const emptyUser = { username: "", password: "", role_id: "", comment: "", is_active: true };
 
 export default function AccountsRolesPage() {
@@ -14,6 +15,7 @@ export default function AccountsRolesPage() {
   const [me, setMe] = useState(null);
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
+  const [positions, setPositions] = useState([]);
   const [registers, setRegisters] = useState([]);
   const [assignmentUser, setAssignmentUser] = useState(null);
   const [assignmentRegisterId, setAssignmentRegisterId] = useState("");
@@ -22,6 +24,8 @@ export default function AccountsRolesPage() {
   const [error, setError] = useState("");
   const [roleEdit, setRoleEdit] = useState(null);
   const [roleForm, setRoleForm] = useState(emptyRole);
+  const [positionEdit, setPositionEdit] = useState(null);
+  const [positionForm, setPositionForm] = useState(emptyPosition);
   const [userEdit, setUserEdit] = useState(null);
   const [userForm, setUserForm] = useState(emptyUser);
   const [busy, setBusy] = useState(false);
@@ -30,13 +34,14 @@ export default function AccountsRolesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [current, userList, roleList, registerList] = await Promise.all([
-        authApi.me(), usersApi.list(), rolesApi.list(), cashRegistersApi.list(),
+      const [current, userList, roleList, registerList, positionList] = await Promise.all([
+        authApi.me(), usersApi.list(), rolesApi.list(), cashRegistersApi.list(), jobPositionsApi.list({ include_inactive: true }),
       ]);
       setMe(current);
       setUsers(userList);
       setRoles(roleList);
       setRegisters(registerList);
+      setPositions(positionList);
       setError("");
     } catch (requestError) {
       setError(requestError.message);
@@ -54,6 +59,45 @@ export default function AccountsRolesPage() {
     setError("");
     setRoleEdit(role || {});
     setRoleForm(role ? { name: role.name, description: role.description || "", is_active: role.is_active } : emptyRole);
+  }
+
+  function openPosition(position = null) {
+    setError("");
+    setPositionEdit(position || {});
+    setPositionForm(position ? { name: position.name, description: position.description || "", is_active: position.is_active } : emptyPosition);
+  }
+
+  async function savePosition(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const body = { name: positionForm.name.trim(), description: positionForm.description.trim() || null, is_active: positionForm.is_active };
+      if (positionEdit.id) await jobPositionsApi.update(positionEdit.id, body);
+      else await jobPositionsApi.create(body);
+      setPositionEdit(null);
+      await load();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deletePosition(position) {
+    if (busy || actionId || !await confirmAction(`Të fshihet pozicioni ${position.name}?`)) return;
+    setActionId(`position-${position.id}`);
+    setError("");
+    try {
+      await jobPositionsApi.remove(position.id);
+      setPositionEdit(null);
+      await load();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setActionId("");
+    }
   }
 
   function openUser(user = null) {
@@ -193,6 +237,7 @@ export default function AccountsRolesPage() {
 
   const term = search.trim().toLocaleLowerCase("sq");
   const shownUsers = users.filter((user) =>
+    !["admin", "admin_office"].includes(user.username.toLocaleLowerCase("sq")) &&
     [user.username, user.role?.name, user.comment]
       .some((value) => String(value || "").toLocaleLowerCase("sq").includes(term)),
   );
@@ -200,22 +245,27 @@ export default function AccountsRolesPage() {
     [role.name, role.description]
       .some((value) => String(value || "").toLocaleLowerCase("sq").includes(term)),
   );
+  const shownPositions = positions.filter((position) =>
+    [position.name, position.description]
+      .some((value) => String(value || "").toLocaleLowerCase("sq").includes(term)),
+  );
 
   return <div className="bt-page bt-ops-page bt-accounts-roles-page">
     <header className="bt-page-header">
-      <div><h1>Llogaritë dhe rolet</h1><p>Menaxhimi i përdoruesve dhe roleve të sistemit.</p></div>
-      <button type="button" className="bt-btn-primary" onClick={() => tab === "roles" ? openRole() : openUser()}><Plus size={18} /> {tab === "roles" ? "Shto rol" : "Shto llogari"}</button>
+      <div><h1>Llogaritë dhe rolet</h1><p>Menaxhimi i përdoruesve, roleve dhe pozicioneve të punës.</p></div>
+      <button type="button" className="bt-btn-primary" onClick={() => tab === "roles" ? openRole() : tab === "positions" ? openPosition() : openUser()}><Plus size={18} /> {tab === "roles" ? "Shto rol" : tab === "positions" ? "Shto pozicion" : "Shto llogari"}</button>
     </header>
 
     <div className="bt-accounts-tabs" role="tablist" aria-label="Llogaritë dhe rolet">
       <button type="button" role="tab" aria-selected={tab === "accounts"} className={tab === "accounts" ? "active" : ""} onClick={() => { setTab("accounts"); setSearch(""); }}>Llogaritë</button>
       <button type="button" role="tab" aria-selected={tab === "roles"} className={tab === "roles" ? "active" : ""} onClick={() => { setTab("roles"); setSearch(""); }}>Rolet</button>
+      <button type="button" role="tab" aria-selected={tab === "positions"} className={tab === "positions" ? "active" : ""} onClick={() => { setTab("positions"); setSearch(""); }}>Pozicionet e punës</button>
     </div>
     <label className="bt-accounts-search">
       <Search size={19} aria-hidden="true" />
-      <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === "accounts" ? "Kërko përdorues, rol ose koment…" : "Kërko rol ose përshkrim…"} aria-label={tab === "accounts" ? "Kërko llogaritë" : "Kërko rolet"} />
+      <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={tab === "accounts" ? "Kërko përdorues, rol ose koment…" : tab === "roles" ? "Kërko rol ose përshkrim…" : "Kërko pozicion ose përshkrim…"} aria-label={tab === "accounts" ? "Kërko llogaritë" : tab === "roles" ? "Kërko rolet" : "Kërko pozicionet"} />
     </label>
-    {error && !userEdit && !roleEdit && <p className="bt-inline-error" role="alert">{error}</p>}
+    {error && !userEdit && !roleEdit && !positionEdit && <p className="bt-inline-error" role="alert">{error}</p>}
     {loading && <p className="bt-accounts-state" role="status"><RefreshCw className="bt-spin" /> Duke ngarkuar…</p>}
 
     {tab === "accounts" && <section className="bt-accounts-section" role="tabpanel">
@@ -255,6 +305,22 @@ export default function AccountsRolesPage() {
       </table></div>}
     </section>}
 
+    {tab === "positions" && <section className="bt-accounts-section" role="tabpanel">
+      <h2><BriefcaseBusiness size={21} /> Pozicionet e punës</h2>
+      {!loading && !shownPositions.length && <p className="bt-accounts-state">{search ? "Nuk u gjet asnjë pozicion." : "Nuk ka pozicione të regjistruara."}</p>}
+      {!!shownPositions.length && <div className="bt-accounts-table-wrap"><table className="bt-accounts-table bt-roles-table bt-positions-table">
+        <thead><tr><th>Pozicioni</th><th>Përshkrimi</th><th>Statusi</th><th>Veprimet</th></tr></thead>
+        <tbody>{shownPositions.map((position) => <tr key={position.id}>
+          <td><strong>{position.name}</strong></td><td>{position.description || "—"}</td>
+          <td><span className={`bt-role-status ${position.is_active ? "active" : ""}`}>{position.is_active ? "Aktiv" : "Joaktiv"}</span></td>
+          <td><div className="bt-role-actions">
+            <button type="button" className="bt-btn-secondary" onClick={() => openPosition(position)}><Pencil size={16} /> Ndrysho</button>
+            <button type="button" className="bt-btn-danger" disabled={busy || Boolean(actionId)} onClick={() => deletePosition(position)}><Trash2 size={16} /> Fshi</button>
+          </div></td>
+        </tr>)}</tbody>
+      </table></div>}
+    </section>}
+
     {userEdit && <Modal title={userEdit.id ? "Ndrysho llogarinë" : "Shto llogari"} onClose={() => { if (!busy) setUserEdit(null); }}><form className="bt-role-form" onSubmit={saveUser}>
       <label>Emri i përdoruesit<input value={userForm.username} maxLength={100} required onChange={(event) => setUserForm({ ...userForm, username: event.target.value })} /></label>
       {!userEdit.id && <label>Fjalëkalimi fillestar<input type="password" value={userForm.password} minLength={8} required autoComplete="new-password" onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} /></label>}
@@ -288,6 +354,14 @@ export default function AccountsRolesPage() {
         </button>}
         <button type="submit" className="bt-btn-primary" disabled={busy || Boolean(actionId)}>{busy ? "Duke ruajtur…" : "Ruaj rolin"}</button>
       </div>
+    </form></Modal>}
+
+    {positionEdit && <Modal title={positionEdit.id ? "Ndrysho pozicionin" : "Shto pozicion"} onClose={() => { if (!busy) setPositionEdit(null); }}><form className="bt-role-form" onSubmit={savePosition}>
+      <label>Emri i pozicionit<input value={positionForm.name} maxLength={100} required onChange={(event) => setPositionForm({ ...positionForm, name: event.target.value })} /></label>
+      <label>Përshkrimi<textarea value={positionForm.description} rows={3} onChange={(event) => setPositionForm({ ...positionForm, description: event.target.value })} /></label>
+      <label className="bt-role-checkbox"><input type="checkbox" checked={positionForm.is_active} onChange={(event) => setPositionForm({ ...positionForm, is_active: event.target.checked })} /> Aktiv</label>
+      {error && <p className="bt-inline-error" role="alert">{error}</p>}
+      <div className="bt-modal-actions"><button type="submit" className="bt-btn-primary" disabled={busy}>{busy ? "Duke ruajtur…" : "Ruaj pozicionin"}</button></div>
     </form></Modal>}
   </div>;
 }

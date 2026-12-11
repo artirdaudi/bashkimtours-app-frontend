@@ -171,7 +171,7 @@ export default function DriverDocuments({ driver, defer = false, documents, load
       </div>
     </li>)}</ul>}
     {error && !form && <p className="bt-inline-error" role="alert">{error}</p>}
-    {!readOnly && <button type="button" className="bt-btn-secondary bt-btn-small" disabled={locked} onClick={addDocument}>{operation?.kind === "types" ? <LoaderCircle size={15} className="bt-document-spinner" /> : <Plus size={15} />} {addLabel}</button>}
+    {!readOnly && <button type="button" className="bt-btn-secondary bt-btn-small" aria-label={`Shto dokumente për ${driver.emri}`} disabled={locked} onClick={addDocument}>{operation?.kind === "types" ? <LoaderCircle size={15} className="bt-document-spinner" /> : <Plus size={15} />} {addLabel}</button>}
     {viewer && <Modal title={viewer.item.original_filename} className="bt-document-viewer-modal" onClose={() => { if (!locked) closeViewer(); }}><div className="bt-document-viewer">
       <div className="bt-document-viewer-toolbar">
         {viewer.kind === "image" && <div className="bt-document-zoom"><button type="button" title="Zvogëlo" aria-label="Zvogëlo" disabled={zoom <= .5} onClick={() => setZoom((value) => Math.max(.5, +(value - .25).toFixed(2)))}><ZoomOut size={18} /></button><span>{Math.round(zoom * 100)}%</span><button type="button" title="Zmadho" aria-label="Zmadho" disabled={zoom >= 3} onClick={() => setZoom((value) => Math.min(3, +(value + .25).toFixed(2)))}><ZoomIn size={18} /></button><button type="button" title="Madhësia fillestare" aria-label="Madhësia fillestare" onClick={() => setZoom(1)}><RotateCcw size={17} /></button></div>}
