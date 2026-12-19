@@ -117,8 +117,9 @@
 .bt-tax-result-actions { position: absolute; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; justify-content: space-between; }
 .bt-tax-result-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #ffffffaa; border-radius: 50%; background: #0f172acc; color: #fff; cursor: pointer; }
 .bt-tax-loading { padding: 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
-.bt-tax-data-panel:has(.bt-tax-summary) { padding: 0; overflow: hidden; }
-.bt-tax-summary { display: grid; width: 100%; gap: 14px; padding: 18px; border: 0; background: #fff; color: #172033; font: inherit; text-align: left; cursor: pointer; }
+.bt-tax-data-panel:has(.bt-tax-summary) { display: grid; gap: 12px; padding: 0; border: 0; background: transparent; }
+.bt-tax-summary { display: grid; width: 100%; gap: 14px; padding: 18px; border: 1px solid #dce4ee; border-radius: 16px; background: #fff; color: #172033; font: inherit; text-align: left; cursor: pointer; }
+.bt-tax-summary-register { width: 100%; min-height: 48px; }
 .bt-tax-summary:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; }
 .bt-tax-summary-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .bt-tax-summary-badge, .bt-tax-summary-date, .bt-tax-summary-amounts > span { display: grid; gap: 4px; min-width: 0; }
@@ -145,13 +146,11 @@
 .bt-tax-summary-more { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #1d4ed8; font-size: 13px; font-weight: 700; }
 .bt-tax-detail-backdrop { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 16px; background: #0b1220a8; }
 .bt-tax-detail-dialog { display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100dvh - 32px); border-radius: 16px; background: #fff; box-shadow: 0 18px 60px #0004; overflow: hidden; }
-.bt-tax-detail-dialog header, .bt-tax-detail-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.bt-tax-detail-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
 .bt-tax-detail-dialog header { border-bottom: 1px solid #e2e8f0; }
 .bt-tax-detail-dialog header h2 { margin: 0; font-size: 18px; }
 .bt-tax-detail-dialog header button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; }
 .bt-tax-detail-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; }
-.bt-tax-detail-dialog footer { justify-content: flex-end; border-top: 1px solid #e2e8f0; }
-.bt-tax-detail-dialog footer button { min-height: 44px; }
 @media (max-width: 750px) { .bt-tax-results { grid-template-columns: minmax(0, 1fr); } .bt-tax-field { grid-template-columns: minmax(100px, 38%) minmax(0, 1fr); } }
 /* The scanner covers the PWA navigation while the camera is active. */
 .bt-tax-return--scanning > .bt-page-header { display: none; }
@@ -188,7 +187,6 @@
   .bt-tax-summary-amounts strong { font-size: 13px; }
   .bt-tax-detail-backdrop { padding: 0; align-items: end; }
   .bt-tax-detail-dialog { max-height: 94dvh; border-radius: 18px 18px 0 0; }
-  .bt-tax-detail-dialog footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
 .bt-invoice-enhancement-fallback { position: absolute; z-index: 5; right: 14px; bottom: max(20px, env(safe-area-inset-bottom)); left: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px; border-radius: 14px; background: #0f172ae8; color: #fff; }
 .bt-invoice-enhancement-fallback p { flex: 0 0 100%; margin: 0 0 3px; text-align: center; font-size: 13px; }
