@@ -193,8 +193,8 @@
 .bt-invoice-enhancement-fallback button { min-height: 44px; padding: 0 13px; border: 1px solid #fff8; border-radius: 9px; background: #fff; color: #073878; font-weight: 700; cursor: pointer; }
 .bt-invoice-enhancement-fallback button:last-child { background: var(--bt-blue); color: #fff; }
 @media (max-width: 800px) {
-  .bt-main:has(.bt-tax-return .bt-tax-results) { height: calc(100dvh - 60px - env(safe-area-inset-bottom)); min-height: 0; padding-bottom: 0; overflow: hidden; }
-  .bt-tax-return:has(.bt-tax-results) { display: flex; flex-direction: column; height: calc(100dvh - 60px - env(safe-area-inset-bottom)); min-height: 0; padding: 8px 12px; overflow: hidden; }
+  .bt-main:has(.bt-tax-return .bt-tax-results) { height: calc(100dvh - 72px - env(safe-area-inset-bottom)); min-height: 0; padding-bottom: 0; overflow: hidden; }
+  .bt-tax-return:has(.bt-tax-results) { box-sizing: border-box; display: flex; flex-direction: column; height: calc(100dvh - 72px - env(safe-area-inset-bottom)); min-height: 0; padding: 8px 12px; overflow: hidden; }
   .bt-tax-return .bt-tax-results { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
   .bt-tax-results .bt-tax-image-panel { display: flex; flex-direction: column; min-height: 0; padding: 7px; overflow: hidden; }
   .bt-tax-results .bt-tax-image-header { margin-bottom: 5px; }
