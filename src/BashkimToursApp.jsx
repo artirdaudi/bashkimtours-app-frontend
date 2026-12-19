@@ -8,6 +8,7 @@ import StudentsPage from "./StudentsPage";
 import VehiclesManagementPage from "./VehiclesManagementPage";
 import { AccountPage, AreasPage, DriversPage } from "./PortalPages";
 import IncomePage from "./IncomePage";
+import ExpensesPage from "./ExpensesPage";
 import FuelTanksPage from "./FuelTanksPage";
 import FuelSuppliersPage from "./FuelSuppliersPage";
 import FuelExternalCustomersPage from "./FuelExternalCustomersPage";
@@ -103,6 +104,7 @@ export default function BashkimToursApp() {
         <Route path="tax-return/scan" element={<TaxReturnPage autoOpen />} />
         <Route path="tax-return" element={<TaxReturnReports />} />
         <Route path="income" element={<IncomePage />} />
+        <Route path="expenses" element={<ExpensesPage />} />
         <Route path="gps" element={<GpsTabs />}>
           <Route index element={<GpsPage />} />
           <Route path="trajectory" element={<GpsPage trajectory />} />

@@ -1991,7 +1991,7 @@
 }
 .bt-finance-period-filter > div {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   min-height: 43px;
   padding: 4px;
@@ -2010,6 +2010,39 @@
   color: #fff;
   background: var(--finance-navy);
   box-shadow: 0 2px 7px rgba(9, 43, 89, 0.18);
+}
+.bt-finance-filterbar--range {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bt-finance-range-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.bt-finance-range-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.bt-finance-range-fields label > span {
+  color: #667085;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.bt-finance-range-fields label > div {
+  display: flex;
+  align-items: center;
+  min-height: 43px;
+  padding: 0 11px;
+  background: #f7f9fc;
+  border: 1px solid #e5eaf1;
+  border-radius: 9px;
+}
+@media (max-width: 650px) {
+  .bt-finance-filterbar--range { grid-template-columns: 1fr; }
+  .bt-finance-range-fields { grid-column: auto; grid-template-columns: 1fr; }
 }
 .bt-finance-month-picker {
   display: grid;

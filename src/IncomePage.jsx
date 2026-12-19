@@ -63,8 +63,9 @@ const dateKey = (value) => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
-const rangeFor = (period, selectedDay, selectedMonth, selectedYear) => {
+const rangeFor = (period, selectedDay, selectedMonth, selectedYear, customFrom, customTo) => {
   if (period === "day") return [selectedDay, selectedDay];
+  if (period === "range") return [customFrom, customTo];
   if (period === "month") {
     const [year, month] = selectedMonth.split("-").map(Number);
     const lastDay = new Date(year, month, 0).getDate();
@@ -106,6 +107,8 @@ const aggregateTimeline = (
   period,
   selectedMonth,
   hourlyPayments,
+  dateFrom,
+  dateTo,
 ) => {
   if (period === "day") {
     const hours = Array.from({ length: 24 }, (_, hour) => ({
@@ -131,6 +134,27 @@ const aggregateTimeline = (
       return { key, label: String(day), total: totals.get(key) || 0 };
     });
   }
+  if (period === "range") {
+    if ((new Date(`${dateTo}T00:00:00Z`) - new Date(`${dateFrom}T00:00:00Z`)) <= 30 * 86400000) {
+      const totals = new Map(items.map((item) => [item.payment_date, Number(item.total_income || 0)]));
+      const days = [];
+      for (let day = new Date(`${dateFrom}T00:00:00Z`); day <= new Date(`${dateTo}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+        const key = day.toISOString().slice(0, 10);
+        days.push({ key, label: key.slice(8, 10), total: totals.get(key) || 0 });
+      }
+      return days;
+    }
+    const totals = new Map();
+    items.forEach((item) => {
+      const month = item.payment_date.slice(0, 7);
+      totals.set(month, (totals.get(month) || 0) + Number(item.total_income || 0));
+    });
+    return [...totals].sort(([left], [right]) => left.localeCompare(right)).map(([key, total]) => ({
+      key,
+      label: `${monthNames[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
+      total,
+    }));
+  }
   const monthly = new Map(
     monthNames.map((name, index) => [
       index + 1,
@@ -150,6 +174,8 @@ export default function IncomePage() {
   const [selectedDay, setSelectedDay] = useState(today);
   const [selectedMonth, setSelectedMonth] = useState(today.slice(0, 7));
   const [selectedYear, setSelectedYear] = useState(today.slice(0, 4));
+  const [customFrom, setCustomFrom] = useState(`${today.slice(0, 4)}-01-01`);
+  const [customTo, setCustomTo] = useState(today);
   const [sourceId, setSourceId] = useState("all");
   const [incomeData, setIncomeData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -163,13 +189,18 @@ export default function IncomePage() {
     selectedDay,
     selectedMonth,
     selectedYear,
+    customFrom,
+    customTo,
   );
+  const invalidRange = period === "range" && (!dateFrom || !dateTo || dateFrom > dateTo);
 
   useEffect(() => {
+    if (invalidRange) return undefined;
     let cancelled = false;
     const request = window.setTimeout(() => {
       setLoading(true);
       setError("");
+      setIncomeData(null);
       const filters = {
         payment_date_from: dateFrom,
         payment_date_to: dateTo,
@@ -196,7 +227,7 @@ export default function IncomePage() {
       cancelled = true;
       window.clearTimeout(request);
     };
-  }, [dateFrom, dateTo, period, selectedDay]);
+  }, [dateFrom, dateTo, invalidRange, period, selectedDay]);
 
   const { summary, byUser, byDate, hourlyPayments, sourceTotals } = useMemo(() => {
     if (!incomeData) return { summary: null, byUser: [], byDate: [], hourlyPayments: [], sourceTotals: { maarif: 0, charters: 0 } };
@@ -229,8 +260,8 @@ export default function IncomePage() {
   }, [incomeData, sourceId]);
 
   const timeline = useMemo(
-    () => aggregateTimeline(byDate, period, selectedMonth, hourlyPayments),
-    [byDate, period, selectedMonth, hourlyPayments],
+    () => aggregateTimeline(byDate, period, selectedMonth, hourlyPayments, dateFrom, dateTo),
+    [byDate, period, selectedMonth, hourlyPayments, dateFrom, dateTo],
   );
   const maximumIncome = Math.max(
     ...timeline.map((item) => Number(item.total || 0)),
@@ -242,6 +273,8 @@ export default function IncomePage() {
       ? selectedDay.split("-").reverse().join("/")
       : period === "month"
       ? `${monthNames[Number(selectedMonth.slice(5, 7)) - 1]} ${selectedMonth.slice(0, 4)}`
+      : period === "range"
+      ? `${dateFrom.split("-").reverse().join("/")} – ${dateTo.split("-").reverse().join("/")}`
       : selectedYear;
 
   return (
@@ -264,7 +297,7 @@ export default function IncomePage() {
         </div>
       </div>
 
-      <section className="bt-finance-filterbar bt-finance-filterbar--calendar">
+      <section className={`bt-finance-filterbar bt-finance-filterbar--calendar${period === "range" ? " bt-finance-filterbar--range" : ""}`}>
         <label>
           <span>Burimi</span>
           <div>
@@ -283,10 +316,22 @@ export default function IncomePage() {
             <button className={period === "day" ? "active" : ""} onClick={() => setPeriod("day")}>Ditë</button>
             <button className={period === "month" ? "active" : ""} onClick={() => setPeriod("month")}>Muaj</button>
             <button className={period === "year" ? "active" : ""} onClick={() => setPeriod("year")}>Vit</button>
+            <button className={period === "range" ? "active" : ""} onClick={() => setPeriod("range")}>Afat kohor</button>
           </div>
         </div>
-        <label>
-          <span>{period === "day" ? "Dita" : period === "month" ? "Muaji" : "Viti"}</span>
+        {period === "range" ? (
+          <div className="bt-finance-range-fields">
+            <label>
+              <span>Nga data</span>
+              <div><DateInput value={customFrom} onChange={setCustomFrom} aria-label="Nga data" required /></div>
+            </label>
+            <label>
+              <span>Deri më datën</span>
+              <div><DateInput value={customTo} onChange={setCustomTo} aria-label="Deri më datën" required /></div>
+            </label>
+          </div>
+        ) : <label>
+          <span>{period === "day" ? "Dita" : period === "month" ? "Muaji" : period === "range" ? "Nga / deri" : "Viti"}</span>
           <div>
             <CalendarDays />
             {period === "day" ? (
@@ -314,11 +359,12 @@ export default function IncomePage() {
               </select>
             )}
           </div>
-        </label>
+        </label>}
       </section>
 
+      {invalidRange && <p className="bt-inline-error" role="alert">Zgjidh një datë fillimi që është para ose e njëjtë me datën e mbarimit.</p>}
       {error && <p className="bt-inline-error">{error}</p>}
-      {!summary && loading ? (
+      {invalidRange ? null : !summary && loading ? (
         <div className="bt-state-message"><RefreshCw className="bt-spin" /> Duke përgatitur të hyrat…</div>
       ) : summary ? (
         <>

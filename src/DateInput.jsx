@@ -31,7 +31,10 @@ export default function DateInput({ value, onChange, required, ...props }) {
   const { rootRef, triggerRef, open, setOpen } = useCalendarPopup();
 
   useEffect(() => {
-    if (inputRef.current) { inputRef.current.value = formatDate(value); inputRef.current.setCustomValidity(""); }
+    if (inputRef.current && document.activeElement !== inputRef.current) {
+      inputRef.current.value = formatDate(value);
+      inputRef.current.setCustomValidity("");
+    }
   }, [value]);
 
   return <span className="bt-date-input" ref={rootRef}>
@@ -46,16 +49,28 @@ export default function DateInput({ value, onChange, required, ...props }) {
       required={required}
       pattern="\d{2}/\d{2}/\d{4}"
       title="Shkruani datën në formatin DD/MM/YYYY"
+      onClick={() => setOpen(true)}
       onChange={(event) => {
+        setOpen(false);
+        const caret = event.target.selectionStart ?? event.target.value.length;
+        const digitsBeforeCaret = event.target.value.slice(0, caret).replace(/\D/g, "").length;
         const masked = maskDate(event.target.value);
         event.target.value = masked;
+        let nextCaret = 0;
+        let digitsSeen = 0;
+        while (nextCaret < masked.length && digitsSeen < digitsBeforeCaret) {
+          if (/\d/.test(masked[nextCaret])) digitsSeen += 1;
+          nextCaret += 1;
+        }
+        event.target.setSelectionRange(nextCaret, nextCaret);
         const parsed = parseDate(masked);
         event.target.setCustomValidity(masked && !parsed ? "Shkruani një datë të vlefshme në formatin DD/MM/YYYY." : "");
         if (parsed) onChange(parsed);
         else if (!masked) onChange("");
       }}
       onBlur={(event) => {
-        if (parseDate(event.target.value) || !event.target.value) event.target.value = formatDate(value);
+        const parsed = parseDate(event.target.value);
+        if (parsed || !event.target.value) event.target.value = formatDate(parsed || value);
       }}
     />
     <button ref={triggerRef} type="button" className="bt-date-input-trigger" aria-label="Hap kalendarin" aria-expanded={open} onClick={(event) => { event.preventDefault(); setOpen((current) => !current); }}><CalendarDays size={18} /></button>

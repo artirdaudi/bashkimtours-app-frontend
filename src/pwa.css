@@ -130,7 +130,7 @@ html.bt-pwa-standalone .bt-pwa-pull-refresh.refreshing svg { animation: bt-pwa-l
   }
   html.bt-pwa-standalone :is(.bt-admin-filters, .bt-card-filters) select { min-width: 0; width: 100%; min-height: 42px; }
   html.bt-pwa-standalone .bt-finance-month-picker { grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr); }
-  html.bt-pwa-standalone .bt-finance-period-filter > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.bt-pwa-standalone .bt-finance-period-filter > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   html.bt-pwa-standalone .bt-period-tabs { flex-wrap: wrap; }
   html.bt-pwa-standalone .bt-period-tabs button { flex: 1 1 auto; min-width: 0; }
   html.bt-pwa-standalone .bt-modal-actions { flex-wrap: wrap; }
