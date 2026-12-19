@@ -185,11 +185,11 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const [rawFile, setRawFile] = useState(null), [enhancementMode, setEnhancementMode] = useState('normal');
   const [enhancementError, setEnhancementError] = useState('');
   const [result, setResult] = useState(null), [requestStatus, setRequestStatus] = useState('idle');
-  const [requestError, setRequestError] = useState(''), [seconds, setSeconds] = useState(0);
+  const [requestError, setRequestError] = useState('');
   const [registering, setRegistering] = useState(false);
-  const requestRef = useRef(null), timerRef = useRef(null);
+  const requestRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); clearInterval(timerRef.current); }, []);
+  useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); }, []);
   useEffect(() => {
     if (requestStatus !== 'error' || scannerOpen) return undefined;
     const timer = setTimeout(() => { setScannerHadCapture(false); setScannerOpen(true); }, 3000);
@@ -197,28 +197,20 @@ export default function TaxReturnPage({ autoOpen = false }) {
   }, [requestStatus, scannerOpen]);
   const cancelExtraction = () => {
     const request = requestRef.current; requestRef.current = null;
-    request?.abort(); clearInterval(timerRef.current); timerRef.current = null;
+    request?.abort();
   };
   const extract = async (image) => {
     if (requestRef.current) return;
     const controller = new AbortController(); requestRef.current = controller;
-    setRequestStatus('loading'); setRequestError(''); setResult(null); setSeconds(0);
+    setRequestStatus('loading'); setRequestError(''); setResult(null);
     const timeout = setTimeout(() => controller.abort(), 60000);
-    const started = performance.now();
-    let interval;
     try {
       const pending = taxReturnApi.scanInvoice(image, { signal: controller.signal });
-      interval = setInterval(() => setSeconds((performance.now() - started) / 1000), 100);
-      timerRef.current = interval;
       const response = await pending;
-      const elapsed = (performance.now() - started) / 1000;
       if (controller.signal.aborted) return;
-      setSeconds(elapsed);
       setResult(response); setRequestStatus('success');
     } catch (cause) {
-      const elapsed = (performance.now() - started) / 1000;
       if (controller.signal.aborted && requestRef.current !== controller) return;
-      setSeconds(elapsed);
       const messages = {
         400: 'Fotografia është bosh ose e pavlefshme. Skanoni faturën përsëri.',
         401: 'Sesioni ka skaduar. Hyni përsëri dhe provoni kërkesën.',
@@ -230,7 +222,7 @@ export default function TaxReturnPage({ autoOpen = false }) {
       };
       setRequestError(controller.signal.aborted ? 'Kërkesa zgjati më shumë se 60 sekonda. Provoni përsëri.' : messages[cause.status] || cause.message || 'Kërkesa dështoi. Provoni përsëri.');
       setRequestStatus('error');
-    } finally { clearTimeout(timeout); clearInterval(interval); if (timerRef.current === interval) timerRef.current = null; if (requestRef.current === controller) requestRef.current = null; }
+    } finally { clearTimeout(timeout); if (requestRef.current === controller) requestRef.current = null; }
   };
   const acceptCaptured = (image, raw) => {
     cancelExtraction();
@@ -280,9 +272,9 @@ export default function TaxReturnPage({ autoOpen = false }) {
       setRegistering(false);
     }, 500);
   };
-  return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}><header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>
+  return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}>{!file && <header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>}
     {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
-      : file ? <TaxReturnResults file={file} imageUrl={url} result={result} status={registering ? 'registering' : requestStatus} error={requestError} seconds={seconds} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onEdit={editResult} onRegister={register} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
+      : file ? <TaxReturnResults imageUrl={url} result={result} status={registering ? 'registering' : requestStatus} error={requestError} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onEdit={editResult} onRegister={register} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
 }

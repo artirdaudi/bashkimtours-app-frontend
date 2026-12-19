@@ -105,10 +105,6 @@
 .bt-tax-enhancement-modes button span { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
 .bt-tax-enhancement-modes button.is-active { border-color: #38e9a9; box-shadow: 0 0 0 3px #38e9a955; }
 .bt-tax-enhancement-modes button.is-active span { background: #38e9a9; border-color: #38e9a9; }
-.bt-tax-image-meta { margin-top: 12px; }
-.bt-tax-image-meta p { margin: 4px 0; color: #64748b; font-size: 13px; }
-.bt-tax-image-meta > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.bt-tax-register-small { padding: 5px 9px; border: 1px solid #2563eb; border-radius: 7px; background: #fff; color: #1d4ed8; font-weight: 700; cursor: pointer; }
 .bt-tax-register-bottom { margin-top: 18px; }
 .bt-tax-fields { display: grid; gap: 0; margin: 0; }
 .bt-tax-field { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; }
@@ -121,6 +117,41 @@
 .bt-tax-result-actions { position: absolute; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; justify-content: space-between; }
 .bt-tax-result-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #ffffffaa; border-radius: 50%; background: #0f172acc; color: #fff; cursor: pointer; }
 .bt-tax-loading { padding: 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+.bt-tax-data-panel:has(.bt-tax-summary) { padding: 0; overflow: hidden; }
+.bt-tax-summary { display: grid; width: 100%; gap: 14px; padding: 18px; border: 0; background: #fff; color: #172033; font: inherit; text-align: left; cursor: pointer; }
+.bt-tax-summary:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; }
+.bt-tax-summary-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bt-tax-summary-badge, .bt-tax-summary-date, .bt-tax-summary-amounts > span { display: grid; gap: 4px; min-width: 0; }
+.bt-tax-summary-badge { padding: 12px; border-radius: 11px; }
+.bt-tax-summary small { font-size: 11px; font-weight: 700; opacity: .75; }
+.bt-tax-summary strong { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.bt-tax-summary-badge strong { font-size: 17px; }
+.is-category-fuel { background: #fef3c7; color: #92400e; }
+.is-category-toll { background: #dbeafe; color: #1d4ed8; }
+.is-category-station { background: #ede9fe; color: #6d28d9; }
+.is-category-hotel { background: #fce7f3; color: #be185d; }
+.is-category-other { background: #ccfbf1; color: #0f766e; }
+.is-category-unknown { background: #e2e8f0; color: #475569; }
+.is-country-blue { background: #dbeafe; color: #1d4ed8; }
+.is-country-green { background: #dcfce7; color: #15803d; }
+.is-country-violet { background: #ede9fe; color: #6d28d9; }
+.is-country-orange { background: #ffedd5; color: #c2410c; }
+.is-country-rose { background: #ffe4e6; color: #be123c; }
+.is-country-teal { background: #ccfbf1; color: #0f766e; }
+.bt-tax-summary-date { padding: 0 2px; }
+.bt-tax-summary-amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bt-tax-summary-amounts > span { padding: 10px; border-radius: 9px; background: #f1f5f9; }
+.bt-tax-summary-amounts .bt-tax-summary-total { background: #dcfce7; color: #166534; }
+.bt-tax-summary-more { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #1d4ed8; font-size: 13px; font-weight: 700; }
+.bt-tax-detail-backdrop { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 16px; background: #0b1220a8; }
+.bt-tax-detail-dialog { display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100dvh - 32px); border-radius: 16px; background: #fff; box-shadow: 0 18px 60px #0004; overflow: hidden; }
+.bt-tax-detail-dialog header, .bt-tax-detail-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.bt-tax-detail-dialog header { border-bottom: 1px solid #e2e8f0; }
+.bt-tax-detail-dialog header h2 { margin: 0; font-size: 18px; }
+.bt-tax-detail-dialog header button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; }
+.bt-tax-detail-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.bt-tax-detail-dialog footer { justify-content: flex-end; border-top: 1px solid #e2e8f0; }
+.bt-tax-detail-dialog footer button { min-height: 44px; }
 @media (max-width: 750px) { .bt-tax-results { grid-template-columns: minmax(0, 1fr); } .bt-tax-field { grid-template-columns: minmax(100px, 38%) minmax(0, 1fr); } }
 /* The scanner covers the PWA navigation while the camera is active. */
 .bt-tax-return--scanning > .bt-page-header { display: none; }
@@ -149,8 +180,15 @@
   .bt-tax-scan-button { flex: 0 0 48px; width: 48px; min-height: 48px; padding: 0; border-radius: 14px; }
   .bt-tax-scan-button span { display: none; }
   .bt-tax-image-panel, .bt-tax-data-panel { padding: 14px; }
-  .bt-tax-image-panel img { max-height: 38dvh; }
+  .bt-tax-image-panel img { max-height: 29dvh; }
   .bt-tax-results { gap: 12px; }
+  .bt-tax-summary { gap: 11px; padding: 13px; }
+  .bt-tax-summary-badge { padding: 10px; }
+  .bt-tax-summary-amounts > span { padding: 8px; }
+  .bt-tax-summary-amounts strong { font-size: 13px; }
+  .bt-tax-detail-backdrop { padding: 0; align-items: end; }
+  .bt-tax-detail-dialog { max-height: 94dvh; border-radius: 18px 18px 0 0; }
+  .bt-tax-detail-dialog footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 }
 .bt-invoice-enhancement-fallback { position: absolute; z-index: 5; right: 14px; bottom: max(20px, env(safe-area-inset-bottom)); left: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px; border-radius: 14px; background: #0f172ae8; color: #fff; }
 .bt-invoice-enhancement-fallback p { flex: 0 0 100%; margin: 0 0 3px; text-align: center; font-size: 13px; }
