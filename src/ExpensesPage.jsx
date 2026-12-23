@@ -4,6 +4,7 @@ import DateInput from "./DateInput";
 import CharterReferencePicker from "./CharterReferencePicker";
 import { Modal } from "./PortalPages";
 import { expensesApi } from "./api";
+import { taxReturnApi } from "./api/taxReturn";
 import { MKD_PER_EUR } from "./charterCurrency";
 
 const monthNames = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", "Gusht", "Shtator", "Tetor", "Nëntor", "Dhjetor"];
@@ -12,10 +13,10 @@ const today = () => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0, 10);
 };
-const categoryNames = { TANKER_FUEL_INCOMING: "Naftë hyrëse në tanker" };
+const categoryNames = { TANKER_FUEL_INCOMING: "Naftë hyrëse në tanker", TAX_RETURN_FUEL: "Karburant · faturë", TAX_RETURN_TOLL: "Pagesë rruge · faturë", TAX_RETURN_BUS_STATION: "Stacion autobusi · faturë", TAX_RETURN_HOTEL: "Hotel · faturë", TAX_RETURN_OTHER: "Tjetër · faturë", TAX_RETURN_UNKNOWN: "E panjohur · faturë" };
 const countryFlags = { MK: "🇲🇰", AT: "🇦🇹", DE: "🇩🇪", SI: "🇸🇮", HR: "🇭🇷", CH: "🇨🇭", RS: "🇷🇸", HU: "🇭🇺", IT: "🇮🇹", XK: "🇽🇰", AL: "🇦🇱", BG: "🇧🇬", GR: "🇬🇷", BA: "🇧🇦", ME: "🇲🇪", CZ: "🇨🇿", SK: "🇸🇰" };
 const countryNames = { MK: "Maqedonia e Veriut", AT: "Austria", DE: "Gjermania", SI: "Sllovenia", HR: "Kroacia", CH: "Zvicra", RS: "Serbia", HU: "Hungaria", IT: "Italia", XK: "Kosova", AL: "Shqipëria", BG: "Bullgaria", GR: "Greqia", BA: "Bosnja dhe Hercegovina", ME: "Mali i Zi", CZ: "Çekia", SK: "Sllovakia" };
-const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë" };
+const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë", UNKNOWN: "E panjohur" };
 const money = (value, currency) => new Intl.NumberFormat("sq-AL", { style: "currency", currency }).format(Number(value || 0));
 const amountMKD = (value, currency) => Number(value || 0) * (currency === "EUR" ? MKD_PER_EUR : 1);
 const dualMoney = (value, currency = "MKD") => <span className="bt-expense-dual-money"><strong>{money(amountMKD(value, currency), "MKD")}</strong><small>{money(amountMKD(value, currency) / MKD_PER_EUR, "EUR")}</small></span>;
@@ -109,6 +110,7 @@ export default function ExpensesPage() {
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
+  const [invoicePreview, setInvoicePreview] = useState("");
   const years = Array.from({ length: 9 }, (_, index) => Number(currentDay.slice(0, 4)) + 2 - index);
   const [dateFrom, dateTo] = rangeFor(period, selectedDay, selectedMonth, selectedYear, customFrom, customTo);
   const invalidRange = !dateFrom || !dateTo || dateFrom > dateTo;
@@ -270,6 +272,7 @@ export default function ExpensesPage() {
           <div><dt>Data</dt><dd>{dateTime(detail.expense_date)}</dd></div>
           <div><dt>Pagesa</dt><dd>{methodNames[detail.payment_method] || detail.payment_method}</dd></div>
           <div><dt>Shuma</dt><dd>{dualMoney(detail.amount, detail.currency)}</dd></div>
+          {detail.invoice_id && <div><dt>Fatura</dt><dd><button type="button" className="bt-btn-secondary" onClick={async () => { try { const photo = await taxReturnApi.image(detail.invoice_id); setInvoicePreview(URL.createObjectURL(photo)); } catch (cause) { setDetailError(cause.message); } }}>Shiko faturën #{detail.invoice_id}</button></dd></div>}
           {detail.category === "TANKER_FUEL_INCOMING" && detail.source_detail && <>
             <div><dt>Rezervari</dt><dd>{detail.source_detail.tank_name}</dd></div>
             <div><dt>Furnitori</dt><dd>{detail.source_detail.supplier_name}</dd></div>
@@ -282,6 +285,7 @@ export default function ExpensesPage() {
           {detail.category === "TANKER_FUEL_INCOMING" && !detail.source_detail && <div className="bt-fuel-comment-detail"><dt>Burimi</dt><dd>Detajet e hyrjes së naftës nuk u gjetën.</dd></div>}
         </dl>}
       </Modal>}
+      {invoicePreview && <Modal title="Fatura" onClose={() => { URL.revokeObjectURL(invoicePreview); setInvoicePreview(""); }}><img src={invoicePreview} alt="Fatura e regjistruar" style={{ display: "block", maxWidth: "100%", maxHeight: "80dvh", margin: "auto", objectFit: "contain" }} /></Modal>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, query } from './client';
 
 const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const maxSize = 10 * 1024 * 1024;
@@ -24,4 +24,8 @@ export const taxReturnApi = {
     body.append('file', file, file.name || 'fatura.jpg');
     return api('/tax-return/scan', { method: 'POST', body, signal });
   },
+  updateScanImage(scanId, file) { const body = new FormData(); body.append('file', file, file.name || 'fatura.jpg'); return api(`/tax-return/scans/${scanId}/image`, { method: 'PUT', body }); },
+  register(scanId, data) { return api('/tax-return/invoices', { method: 'POST', body: JSON.stringify({ scan_id: scanId, data }) }); },
+  list(params) { return api(`/tax-return/invoices${query(params)}`); },
+  image(id) { return api(`/tax-return/invoices/${id}/image`, { responseType: 'blob' }); },
 };

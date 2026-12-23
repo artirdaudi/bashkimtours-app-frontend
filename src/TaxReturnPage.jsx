@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Check, Crop, RotateCw, ScanLine, Undo2, X } from 'lucide-react';
 import { taxReturnApi } from './api';
 import TaxReturnResults from './TaxReturnResults';
-import { saveInvoiceImage } from './taxReturnArchive';
 import { SCAN_CONFIG, IMAGE_ENHANCEMENT_CONFIG, loadOpenCv, detectDocument, createCornerSmoother, createStabilityGate, padCorners, processDocument, enhanceDocument, canvasBlob } from './invoiceScanner';
 import './taxReturn.css';
 
@@ -187,6 +186,8 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const [result, setResult] = useState(null), [requestStatus, setRequestStatus] = useState('idle');
   const [requestError, setRequestError] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [scanId, setScanId] = useState(null);
+  const [displayFile, setDisplayFile] = useState(null);
   const requestRef = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { const request = requestRef.current; requestRef.current = null; request?.abort(); }, []);
@@ -202,13 +203,14 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const extract = async (image) => {
     if (requestRef.current) return;
     const controller = new AbortController(); requestRef.current = controller;
-    setRequestStatus('loading'); setRequestError(''); setResult(null);
+    setRequestStatus('loading'); setRequestError(''); setResult(null); setScanId(null);
     const timeout = setTimeout(() => controller.abort(), 60000);
     try {
       const pending = taxReturnApi.scanInvoice(image, { signal: controller.signal });
       const response = await pending;
       if (controller.signal.aborted) return;
-      setResult(response); setRequestStatus('success');
+      const { scan_id, ...invoiceData } = response;
+      setScanId(scan_id); setResult(invoiceData); setRequestStatus('success');
     } catch (cause) {
       if (controller.signal.aborted && requestRef.current !== controller) return;
       const messages = {
@@ -227,7 +229,7 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const acceptCaptured = (image, raw) => {
     cancelExtraction();
     setScannerHadCapture(true);
-    setFile(image); setRawFile(raw); setEnhancementMode('normal'); setUrl(URL.createObjectURL(image));
+    setFile(image); setDisplayFile(image); setRawFile(raw); setEnhancementMode('normal'); setUrl(URL.createObjectURL(image));
     setScannerOpen(false);
     void extract(image);
   };
@@ -242,13 +244,13 @@ export default function TaxReturnPage({ autoOpen = false }) {
       const config = enhancementModes.find((entry) => entry.id === mode).config;
       const output = config ? enhanceDocument(await loadOpenCv(), canvas, config) : canvas;
       const blob = await canvasBlob(output);
-      setEnhancementMode(mode); setUrl(URL.createObjectURL(blob));
+      setEnhancementMode(mode); setDisplayFile(new File([blob], 'fatura.jpg', { type: 'image/jpeg' })); setUrl(URL.createObjectURL(blob));
     } catch { setEnhancementError('Përmirësimi i fotos dështoi. Provoni një nivel tjetër.'); }
   };
-  const retake = () => { cancelExtraction(); setScannerHadCapture(false); setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
-  const scanAnother = () => { setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
+  const retake = () => { cancelExtraction(); setScannerHadCapture(false); setRawFile(null); setEnhancementMode('normal'); setScanId(null); setDisplayFile(null); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); };
+  const scanAnother = () => { setRawFile(null); setEnhancementMode('normal'); setScanId(null); setDisplayFile(null); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
   useEffect(() => {
-    const reopen = () => { cancelExtraction(); setRawFile(null); setEnhancementMode('normal'); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
+    const reopen = () => { cancelExtraction(); setRawFile(null); setEnhancementMode('normal'); setScanId(null); setDisplayFile(null); setFile(null); setUrl(''); setResult(null); setRequestStatus('idle'); setRequestError(''); setScannerOpen(true); };
     window.addEventListener('bt-tax-scan-again', reopen);
     return () => window.removeEventListener('bt-tax-scan-again', reopen);
   }, []);
@@ -257,24 +259,20 @@ export default function TaxReturnPage({ autoOpen = false }) {
     const next = numeric ? value === '' ? null : Number(value) : value || null;
     setResult((current) => nested ? { ...current, fuel: { ...current.fuel, [key]: next } } : { ...current, [key]: next, ...(key === 'category' ? { fuel: value === 'FUEL' ? current.fuel || { fuel_type: null, quantity_liters: null, price_per_liter: null } : null } : {}) });
   };
-  const register = () => {
-    if (!result || registering) return;
-    setRegistering(true);
-    setTimeout(async () => {
-      try {
-        const records = JSON.parse(localStorage.getItem('bt_tax_return_records') || '[]');
-        const id = crypto.randomUUID();
-        await saveInvoiceImage(id, file);
-        records.push({ id, created_at: new Date().toISOString(), data: result });
-        localStorage.setItem('bt_tax_return_records', JSON.stringify(records));
-        scanAnother();
-      } catch { setRequestError('Regjistrimi nuk u ruajt në këtë pajisje. Provoni përsëri.'); setRequestStatus('error'); }
-      setRegistering(false);
-    }, 500);
+  const register = async () => {
+    if (!result || !scanId || registering) return;
+    if (result.category === 'UNKNOWN') { setRequestError('Zgjidh llojin e faturës para regjistrimit.'); return; }
+    setRegistering(true); setRequestError('');
+    try {
+      if (displayFile && displayFile !== file) await taxReturnApi.updateScanImage(scanId, displayFile);
+      await taxReturnApi.register(scanId, result);
+      scanAnother();
+    } catch (cause) { setRequestError(cause.message || 'Regjistrimi dështoi. Provoni përsëri.'); }
+    finally { setRegistering(false); }
   };
   return <div className={`bt-page bt-tax-return${scannerOpen ? ' bt-tax-return--scanning' : ''}`}>{!file && <header className="bt-page-header"><div><h1>Deklarimi tatimor</h1><p>Skanoni dhe kontrolloni faturën në pajisjen tuaj.</p></div><button type="button" className="bt-btn-primary bt-tax-scan-button" disabled={requestStatus === 'loading' || scannerOpen} onClick={() => { setScannerHadCapture(false); setScannerOpen(true); }} aria-label="Skano"><ScanLine size={18} /><span>Skano</span></button></header>}
     {scannerOpen ? createPortal(<DocumentScanner onClose={() => { if (scannerHadCapture) retake(); setScannerOpen(false); }} onRetake={retake} onCaptured={acceptCaptured} onContinue={() => setScannerOpen(false)} />, document.body)
-      : file ? <TaxReturnResults imageUrl={url} result={result} status={registering ? 'registering' : requestStatus} error={requestError} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onEdit={editResult} onRegister={register} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
+      : file ? <TaxReturnResults imageUrl={url} result={result} status={registering ? 'registering' : requestStatus} error={requestError} registrationError={requestError} enhancementModes={enhancementModes} enhancementMode={enhancementMode} enhancementError={enhancementError} onEnhancementChange={changeEnhancement} onEdit={editResult} onRegister={register} onRetry={() => { void extract(file); }} onScanAnother={scanAnother} />
         : null}
   </div>;
 }

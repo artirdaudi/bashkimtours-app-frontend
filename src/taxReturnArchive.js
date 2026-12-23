@@ -1,16 +1,25 @@
+import { taxReturnApi } from './api/taxReturn';
 import JSZip from 'jszip';
 
-const storageKey = 'bt_tax_return_records';
-const databaseName = 'bt-tax-return';
-const storeName = 'invoices';
 const xml = (value) => String(value ?? '').replace(/[<>&"']/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[char]);
 const download = (blob, name) => { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
-const openDatabase = () => new Promise((resolve, reject) => { const request = indexedDB.open(databaseName, 1); request.onupgradeneeded = () => request.result.createObjectStore(storeName); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
-export const archiveRecords = () => { try { const rows = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(rows) ? rows : []; } catch { return []; } };
-export const recordDate = (record) => { const date = new Date(record.data?.date || record.created_at); return Number.isNaN(date.getTime()) ? null : date; };
-export async function saveInvoiceImage(id, image) { const db = await openDatabase(); try { await new Promise((resolve, reject) => { const tx = db.transaction(storeName, 'readwrite'); tx.objectStore(storeName).put(image, id); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); }); } finally { db.close(); } }
-const readInvoiceImage = async (id) => { const db = await openDatabase(); try { return await new Promise((resolve, reject) => { const tx = db.transaction(storeName, 'readonly'); const request = tx.objectStore(storeName).get(id); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); } finally { db.close(); } };
-export async function downloadInvoices(records, year, month, country) { const zip = new JSZip(); let count = 0; for (const [index, record] of records.entries()) { const image = await readInvoiceImage(record.id); if (image) { const name = `${record.data?.date || `${year}-${month}`}-${record.data?.invoice_number || index + 1}`.replace(/[^a-zA-Z0-9._-]/g, '_'); zip.file(`${name}.jpg`, image); count++; } } if (!count) return false; download(await zip.generateAsync({ type: 'blob' }), `invoices-${country}-${year}-${month}.zip`); return true; }
+export async function archiveRecords() {
+  const first = await taxReturnApi.list({ page: 1, page_size: 100 });
+  const records = [...first.items];
+  for (let page = 2; page <= Math.ceil(first.total / 100); page++) {
+    const next = await taxReturnApi.list({ page, page_size: 100 });
+    records.push(...next.items);
+  }
+  return records;
+}
+export const recordDate = (record) => {
+  const value = record.data?.date || record.created_at?.slice(0, 10);
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+const readInvoiceImage = async (id) => taxReturnApi.image(id);
+export async function downloadInvoices(records, year, month, country) { const zip = new JSZip(); let count = 0; for (const [index, record] of records.entries()) { const image = await readInvoiceImage(record.id); if (image) { const name = `${record.data?.date || `${year}-${month}`}-${record.data?.invoice_number || index + 1}-${record.id}`.replace(/[^a-zA-Z0-9._-]/g, '_'); zip.file(`${name}.jpg`, image); count++; } } if (!count) return false; download(await zip.generateAsync({ type: 'blob' }), `invoices-${country}-${year}-${month}.zip`); return true; }
 const num = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 export const reportGroups = (country) => country === 'DE' ? [['HALTESTELLE', 'BUS_STATION'], ['KRAFTSTOFF', 'FUEL'], ['HOTEL', 'HOTEL'], ['ANDERE', 'OTHER']] : country === 'AT' ? [['PUTARINA', 'TOLL'], ['NAFT', 'FUEL'], ['ANDERE', 'OTHER']] : [['FUEL', 'FUEL'], ['TOLL', 'TOLL'], ['HOTEL', 'HOTEL'], ['OTHER', 'OTHER']];
 export function reportRows(records, country) { const groups = reportGroups(country); const byDay = new Map(); for (const record of records) { const day = record.data?.date || record.created_at?.slice(0, 10); if (!day) continue; const row = byDay.get(day) || { date: day, groups: Object.fromEntries(groups.map(([, key]) => [key, { net: 0, vat: 0, gross: 0 }])) }; const category = groups.some(([, key]) => key === record.data?.category) ? record.data.category : 'OTHER'; const target = row.groups[category]; target.net += num(record.data?.net_amount); target.vat += num(record.data?.vat_amount); target.gross += num(record.data?.gross_amount); byDay.set(day, row); } return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)); }
@@ -38,4 +47,4 @@ export async function downloadReport(records, country, year, month, asBlob = fal
   if (asBlob) return blob;
   download(blob, `raporti-${country}-${year}-${month}.xlsx`);
 }
-export async function downloadMonth(records, country, year, month) { const zip = new JSZip(); zip.file(`raporti-${country}-${year}-${month}.xlsx`, await downloadReport(records, country, year, month, true)); const folder = zip.folder('invoices'); for (const [index, record] of records.entries()) { const image = await readInvoiceImage(record.id); if (image) { const name = `${record.data?.date || `${year}-${month}`}-${record.data?.invoice_number || index + 1}`.replace(/[^a-zA-Z0-9._-]/g, '_'); folder.file(`${name}.jpg`, image); } } download(await zip.generateAsync({ type: 'blob' }), `dokumentat-${country}-${year}-${month}.zip`); }
+export async function downloadMonth(records, country, year, month) { const zip = new JSZip(); zip.file(`raporti-${country}-${year}-${month}.xlsx`, await downloadReport(records, country, year, month, true)); const folder = zip.folder('invoices'); for (const [index, record] of records.entries()) { const image = await readInvoiceImage(record.id); if (image) { const name = `${record.data?.date || `${year}-${month}`}-${record.data?.invoice_number || index + 1}-${record.id}`.replace(/[^a-zA-Z0-9._-]/g, '_'); folder.file(`${name}.jpg`, image); } } download(await zip.generateAsync({ type: 'blob' }), `dokumentat-${country}-${year}-${month}.zip`); }
