@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, RotateCcw, ScanLine, X } from 'lucide-react';
+import { RotateCcw, ScanLine, X } from 'lucide-react';
 
 const categories = { FUEL: 'Karburant', TOLL: 'Pagesë rruge', BUS_STATION: 'Stacion autobusi', HOTEL: 'Hotel', OTHER: 'Tjetër', UNKNOWN: 'E panjohur' };
 const fuelTypes = { DIESEL: 'Naftë', PETROL: 'Benzinë', ADBLUE: 'AdBlue', LPG: 'LPG', CNG: 'CNG', OTHER: 'Tjetër' };
@@ -21,7 +21,7 @@ const countryColors = ['blue', 'green', 'violet', 'orange', 'rose', 'teal'];
 const countryColor = (country) => countryColors[[...String(country || '')].reduce((sum, character) => sum + character.codePointAt(0), 0) % countryColors.length];
 const amount = (value, currency) => value == null || value === '' ? '—' : `${value} ${currency || ''}`.trim();
 
-export default function TaxReturnResults({ imageUrl, result, status, error, enhancementModes, enhancementMode, enhancementError, onEnhancementChange, onRetry, onScanAnother, onEdit, onRegister }) {
+export default function TaxReturnResults({ result, status, error, onRetry, onScanAnother, onEdit, onRegister }) {
   const [editing, setEditing] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
   useEffect(() => {
@@ -33,20 +33,15 @@ export default function TaxReturnResults({ imageUrl, result, status, error, enha
   const editField = (key, value, nested = false) => <span className="bt-tax-editable">{editing === `${nested ? 'fuel.' : ''}${key}` ? <input autoFocus aria-label={labels[key] || key} type={['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'quantity_liters', 'price_per_liter'].includes(key) ? 'number' : 'text'} step="any" value={value ?? ''} onChange={(event) => onEdit(key, event.target.value, nested)} onBlur={() => setEditing('')} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(''); }} /> : <button type="button" title="Klikoni për ta ndryshuar" onClick={() => setEditing(`${nested ? 'fuel.' : ''}${key}`)}>{display(key, value)}</button>}</span>;
   const fields = result && typeof result === 'object' ? visibleFields(result.category) : [];
   return <div className="bt-tax-results">
-    <section className="bt-tax-image-panel">
-      <div className="bt-tax-image-header"><h2>Fatura e skanuar</h2></div>
-      <div className="bt-tax-photo-wrap"><img src={imageUrl} alt="Fatura e skanuar" />{status === 'success' && <><div className="bt-tax-enhancement-modes" role="group" aria-label="Përmirësimi i fotos">{enhancementModes.map((mode) => <button key={mode.id} type="button" className={mode.id === enhancementMode ? 'is-active' : ''} aria-label={mode.label} aria-pressed={mode.id === enhancementMode} title={mode.label} onClick={() => onEnhancementChange(mode.id)}><span aria-hidden="true" /></button>)}</div><div className="bt-tax-result-actions"><button type="button" aria-label="Skano faturë tjetër" title="Skano faturë tjetër" onClick={onScanAnother}><ScanLine size={21} /></button><button type="button" aria-label="Përsërit ekstraktimin" title="Përsërit ekstraktimin" onClick={onRetry}><RotateCcw size={21} /></button></div></>}</div>
-      {enhancementError && <p className="bt-inline-error" role="alert">{enhancementError}</p>}
-    </section>
     <section className="bt-tax-data-panel" aria-live="polite">
+      {status !== 'loading' && <div className="bt-tax-result-actions"><button type="button" aria-label="Skano faturë tjetër" title="Skano faturë tjetër" onClick={onScanAnother}><ScanLine size={21} /></button><button type="button" aria-label="Përsërit ekstraktimin" title="Përsërit ekstraktimin" onClick={onRetry}><RotateCcw size={21} /></button></div>}
       {status === 'loading' && <p className="bt-tax-loading" role="status">Duke përpunuar faturën…</p>}
       {status === 'registering' && <p className="bt-tax-loading" role="status">Duke regjistruar faturën…</p>}
       {status === 'error' && <p className="bt-inline-error" role="alert">{error}</p>}
       {status === 'success' && result && <button type="button" className="bt-tax-summary" onClick={() => setDetailsOpen(true)} aria-label="Hap të gjitha të dhënat e faturës">
-        <span className="bt-tax-summary-top"><span className={`bt-tax-summary-badge is-country-${countryColor(result.country)}`}><small>Shteti</small><strong>{display('country', result.country)}</strong></span><span className={`bt-tax-summary-badge is-category-${categoryColors[result.category] || 'unknown'}`}><small>Lloji</small><strong>{categories[result.category] || categories.UNKNOWN}</strong></span></span>
         <span className="bt-tax-summary-date"><small>Data</small><strong>{display('date', result.date)}</strong></span>
+        <span className="bt-tax-summary-top"><span className={`bt-tax-summary-badge is-country-${countryColor(result.country)}`}><small>Shteti</small><strong>{display('country', result.country)}</strong></span><span className={`bt-tax-summary-badge is-category-${categoryColors[result.category] || 'unknown'}`}><small>Lloji</small><strong>{categories[result.category] || categories.UNKNOWN}</strong></span></span>
         <span className="bt-tax-summary-amounts"><span><small>Neto</small><strong>{amount(result.net_amount, result.currency)}</strong></span><span><small>TVSH</small><strong>{amount(result.vat_amount, result.currency)}</strong></span><span className="bt-tax-summary-total"><small>Bruto</small><strong>{amount(result.gross_amount, result.currency)}</strong></span></span>
-        <span className="bt-tax-summary-more">Shiko të gjitha dhe ndrysho <ChevronRight size={18} /></span>
       </button>}
       {status === 'success' && result && <button type="button" className="bt-btn-primary bt-tax-summary-register" onClick={onRegister}>Regjistro</button>}
     </section>
