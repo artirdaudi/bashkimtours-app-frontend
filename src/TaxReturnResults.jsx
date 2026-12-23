@@ -24,17 +24,18 @@ const amount = (value, currency) => value == null || value === '' ? '—' : `${v
 export default function TaxReturnResults({ imageUrl, result, status, error, enhancementModes, enhancementMode, enhancementError, onEnhancementChange, onRetry, onScanAnother, onEdit, onRegister }) {
   const [editing, setEditing] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   useEffect(() => {
-    if (!detailsOpen) return undefined;
-    const onEscape = (event) => { if (event.key === 'Escape') setDetailsOpen(false); };
+    if (!detailsOpen && !photoOpen) return undefined;
+    const onEscape = (event) => { if (event.key === 'Escape') { setDetailsOpen(false); setPhotoOpen(false); } };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
-  }, [detailsOpen]);
+  }, [detailsOpen, photoOpen]);
   const editField = (key, value, nested = false) => <span className="bt-tax-editable">{editing === `${nested ? 'fuel.' : ''}${key}` ? <input autoFocus aria-label={labels[key] || key} type={['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'quantity_liters', 'price_per_liter'].includes(key) ? 'number' : 'text'} step="any" value={value ?? ''} onChange={(event) => onEdit(key, event.target.value, nested)} onBlur={() => setEditing('')} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(''); }} /> : <button type="button" title="Klikoni për ta ndryshuar" onClick={() => setEditing(`${nested ? 'fuel.' : ''}${key}`)}>{display(key, value)}</button>}</span>;
   const fields = result && typeof result === 'object' ? visibleFields(result.category) : [];
   return <div className="bt-tax-results">
     <section className="bt-tax-image-panel">
-      <div className="bt-tax-photo-wrap"><img src={imageUrl} alt="Fatura e skanuar" />{status === 'success' && <><div className="bt-tax-enhancement-modes" role="group" aria-label="Përmirësimi i fotos">{enhancementModes.map((mode) => <button key={mode.id} type="button" className={mode.id === enhancementMode ? 'is-active' : ''} aria-label={mode.label} aria-pressed={mode.id === enhancementMode} title={mode.label} onClick={() => onEnhancementChange(mode.id)}><span aria-hidden="true" /></button>)}</div><div className="bt-tax-result-actions"><button type="button" aria-label="Skano faturë tjetër" title="Skano faturë tjetër" onClick={onScanAnother}><ScanLine size={21} /></button><button type="button" aria-label="Përsërit ekstraktimin" title="Përsërit ekstraktimin" onClick={onRetry}><RotateCcw size={21} /></button></div></>}</div>
+      <div className="bt-tax-photo-wrap"><button type="button" className="bt-tax-photo-open" aria-label="Zmadho foton e faturës" onClick={() => setPhotoOpen(true)}><img src={imageUrl} alt="Fatura e skanuar" /></button>{status === 'success' && <><div className="bt-tax-enhancement-modes" role="group" aria-label="Përmirësimi i fotos">{enhancementModes.map((mode) => <button key={mode.id} type="button" className={mode.id === enhancementMode ? 'is-active' : ''} aria-label={mode.label} aria-pressed={mode.id === enhancementMode} title={mode.label} onClick={() => onEnhancementChange(mode.id)}><span aria-hidden="true" /></button>)}</div><div className="bt-tax-result-actions"><button type="button" aria-label="Skano faturë tjetër" title="Skano faturë tjetër" onClick={onScanAnother}><ScanLine size={21} /></button><button type="button" aria-label="Përsërit ekstraktimin" title="Përsërit ekstraktimin" onClick={onRetry}><RotateCcw size={21} /></button></div></>}</div>
       {enhancementError && <p className="bt-inline-error" role="alert">{enhancementError}</p>}
     </section>
     <section className="bt-tax-data-panel" aria-live="polite">
@@ -48,6 +49,7 @@ export default function TaxReturnResults({ imageUrl, result, status, error, enha
       </button>}
       {status === 'success' && result && <button type="button" className="bt-btn-primary bt-tax-summary-register" onClick={onRegister}>Regjistro</button>}
     </section>
+    {photoOpen && createPortal(<div className="bt-tax-photo-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPhotoOpen(false); }}><section className="bt-tax-photo-dialog" role="dialog" aria-modal="true" aria-label="Fotoja e faturës"><button type="button" className="bt-tax-photo-close" aria-label="Mbyll foton" onClick={() => setPhotoOpen(false)}><X size={24} /></button><img src={imageUrl} alt="Fatura e skanuar e zmadhuar" /></section></div>, document.body)}
     {detailsOpen && result && createPortal(<div className="bt-tax-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }}><section className="bt-tax-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="bt-tax-detail-title"><header><h2 id="bt-tax-detail-title">Të dhënat e faturës</h2><button type="button" aria-label="Mbyll" onClick={() => setDetailsOpen(false)}><X size={22} /></button></header><div className="bt-tax-detail-body"><div className="bt-tax-primary-fields"><div><span>Shteti</span>{editField('country', result.country)}</div><div><span>Lloji</span><select aria-label="Lloji" value={result.category || 'UNKNOWN'} onChange={(event) => onEdit('category', event.target.value)}>{Object.entries(categories).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></div></div><dl className="bt-tax-fields">{fields.map((key) => <div key={key} className="bt-tax-field"><dt>{labels[key]}</dt><dd>{editField(key, result[key])}</dd></div>)}{result.category === 'FUEL' && ['fuel_type', 'quantity_liters', 'price_per_liter'].map((key) => <div key={key} className="bt-tax-field"><dt>{labels[key]}</dt><dd>{key === 'fuel_type' ? <select aria-label={labels[key]} value={result.fuel?.[key] || ''} onChange={(event) => onEdit(key, event.target.value, true)}><option value="">—</option>{Object.entries(fuelTypes).map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select> : editField(key, result.fuel?.[key], true)}</dd></div>)}</dl></div></section></div>, document.body)}
   </div>;
 }

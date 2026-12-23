@@ -193,3 +193,10 @@
 .bt-invoice-enhancement-fallback button { min-height: 44px; padding: 0 13px; border: 1px solid #fff8; border-radius: 9px; background: #fff; color: #073878; font-weight: 700; cursor: pointer; }
 .bt-invoice-enhancement-fallback button:last-child { background: var(--bt-blue); color: #fff; }
 
+
+.bt-tax-photo-open { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: zoom-in; }
+.bt-tax-photo-open:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.bt-tax-photo-backdrop { position: fixed; inset: 0; z-index: 1600; display: grid; place-items: center; padding: 16px; background: #0b1220e6; }
+.bt-tax-photo-dialog { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; }
+.bt-tax-photo-dialog img { display: block; max-width: min(96vw, 1100px); max-height: 92dvh; object-fit: contain; border-radius: 8px; }
+.bt-tax-photo-close { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0f172acc; color: #fff; cursor: pointer; }
