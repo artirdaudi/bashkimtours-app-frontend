@@ -8186,3 +8186,6 @@ html.bt-pwa-standalone .bt-charter-form-modal :is(input, select, textarea) { box
 .bt-autobusat-profile-list div{padding:10px;border:1px solid #e6edf2;border-radius:8px;background:#f9fbfd}
 .bt-autobusat-profile-list dt{color:#758b9d;font-size:11px}
 .bt-autobusat-profile-list dd{margin:4px 0 0;color:#1c3a50;font-size:13px;font-weight:700}
+
+.bt-expense-country { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bt-expense-country-flag { font-size: 14px; line-height: 1; }

@@ -13,8 +13,9 @@ const today = () => {
   return date.toISOString().slice(0, 10);
 };
 const categoryNames = { TANKER_FUEL_INCOMING: "Naftë hyrëse në tanker" };
+const countryFlags = { MK: "🇲🇰", AT: "🇦🇹", DE: "🇩🇪", SI: "🇸🇮", HR: "🇭🇷", CH: "🇨🇭", RS: "🇷🇸", HU: "🇭🇺", IT: "🇮🇹", XK: "🇽🇰", AL: "🇦🇱", BG: "🇧🇬", GR: "🇬🇷", BA: "🇧🇦", ME: "🇲🇪", CZ: "🇨🇿", SK: "🇸🇰" };
+const countryNames = { MK: "Maqedonia e Veriut", AT: "Austria", DE: "Gjermania", SI: "Sllovenia", HR: "Kroacia", CH: "Zvicra", RS: "Serbia", HU: "Hungaria", IT: "Italia", XK: "Kosova", AL: "Shqipëria", BG: "Bullgaria", GR: "Greqia", BA: "Bosnja dhe Hercegovina", ME: "Mali i Zi", CZ: "Çekia", SK: "Sllovakia" };
 const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë" };
-const categoryColors = { TANKER_FUEL_INCOMING: "#0faab7" };
 const money = (value, currency) => new Intl.NumberFormat("sq-AL", { style: "currency", currency }).format(Number(value || 0));
 const amountMKD = (value, currency) => Number(value || 0) * (currency === "EUR" ? MKD_PER_EUR : 1);
 const dualMoney = (value, currency = "MKD") => <span className="bt-expense-dual-money"><strong>{money(amountMKD(value, currency), "MKD")}</strong><small>{money(amountMKD(value, currency) / MKD_PER_EUR, "EUR")}</small></span>;
@@ -86,6 +87,7 @@ const expenseTimeline = (analytics, period, month, from, to) => {
 
 export default function ExpensesPage() {
   const currentDay = today();
+  const [country, setCountry] = useState("");
   const [category, setCategory] = useState("");
   const [currency, setCurrency] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -110,8 +112,8 @@ export default function ExpensesPage() {
   const years = Array.from({ length: 9 }, (_, index) => Number(currentDay.slice(0, 4)) + 2 - index);
   const [dateFrom, dateTo] = rangeFor(period, selectedDay, selectedMonth, selectedYear, customFrom, customTo);
   const invalidRange = !dateFrom || !dateTo || dateFrom > dateTo;
-  const filters = useMemo(() => ({ category, currency, payment_method: paymentMethod, date_from: dateFrom, date_to: dateTo }),
-    [category, currency, paymentMethod, dateFrom, dateTo]);
+  const filters = useMemo(() => ({ country, category, currency, payment_method: paymentMethod, date_from: dateFrom, date_to: dateTo }),
+    [country, category, currency, paymentMethod, dateFrom, dateTo]);
 
   useEffect(() => {
     if (invalidRange) return undefined;
@@ -166,11 +168,11 @@ export default function ExpensesPage() {
 
       <section className={`bt-finance-filterbar bt-expenses-filterbar bt-finance-filterbar--calendar${period === "range" ? " bt-finance-filterbar--range" : ""}`}>
         <label>
-          <span>Burimi</span>
+          <span>Lloji</span>
           <div>
             <Layers3 />
             <select value={category} onChange={(event) => changeFilter(setCategory)(event.target.value)}>
-              <option value="">Të gjitha burimet</option>
+              <option value="">Të gjitha llojet</option>
               {Object.entries(categoryNames).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </select>
           </div>
@@ -210,6 +212,7 @@ export default function ExpensesPage() {
         </div>
         {advancedFiltersOpen && <div id="bt-expenses-advanced-filters" className="bt-fuel-ledger-advanced bt-expenses-extra-filters">
           <div className="bt-fuel-filters">
+            <div className="bt-external-dropdown"><span>Shteti</span><CharterReferencePicker label="Shteti" value={country} selectedLabel={country ? `${country} · ${countryNames[country]}` : ""} placeholder="Të gjitha shtetet" searchOptions={(query) => Object.entries(countryNames).filter(([code, name]) => `${code} ${name}`.toLocaleLowerCase("sq-AL").includes(query.toLocaleLowerCase("sq-AL"))).map(([id, name]) => ({ id, label: `${id} · ${name}` }))} onSelect={(option) => changeFilter(setCountry)(option?.id || "")} /></div>
             <div className="bt-external-dropdown"><span>Valuta</span><CharterReferencePicker label="Valuta" value={currency} selectedLabel={currency} placeholder="Zgjidh valutën" searchOptions={(query) => ["EUR", "MKD"].filter((value) => value.toLowerCase().includes(query.toLowerCase())).map((value) => ({ id: value, label: value }))} onSelect={(option) => changeFilter(setCurrency)(option?.id || "")} /></div>
             <div className="bt-external-dropdown"><span>Mënyra e pagesës</span><CharterReferencePicker label="Mënyra e pagesës" value={paymentMethod} selectedLabel={methodNames[paymentMethod] || ""} placeholder="Zgjidh mënyrën" searchOptions={(query) => Object.entries(methodNames).filter(([, label]) => label.toLocaleLowerCase("sq-AL").includes(query.toLocaleLowerCase("sq-AL"))).map(([id, label]) => ({ id, label }))} onSelect={(option) => changeFilter(setPaymentMethod)(option?.id || "")} /></div>
           </div>
@@ -226,14 +229,6 @@ export default function ExpensesPage() {
         </article>
       </section>}
       {!invalidRange && analytics && <>
-        <div className="bt-finance-section-heading bt-finance-section-heading--simple"><h2>Llojet</h2></div>
-        <section className="bt-income-source-grid bt-expense-category-grid" aria-label="Të dalurat sipas llojit">
-          {categoryTotals.map((item) => <article key={item.id} style={{ "--source-color": categoryColors[item.id] || "#1257a0" }}>
-            <header><span className="bt-expense-category-icon"><Fuel size={22} /></span><div><h3>{item.name}</h3><p>Shpenzimet e regjistruara</p></div></header>
-            <div className="bt-income-source-value bt-income-source-value--clean">{dualMoney(item.total)}</div>
-            <div className="bt-income-source-share"><span style={{ width: categoryGrandTotal ? `${(item.total / categoryGrandTotal) * 100}%` : "0%" }} /><small>{categoryGrandTotal ? `${((item.total / categoryGrandTotal) * 100).toFixed(1)}% e të dalurave të regjistruara` : "Pa të dalura në këtë periudhë"}</small></div>
-          </article>)}
-        </section>
         <section className="bt-finance-dashboard-grid bt-expense-dashboard-grid">
           <article className="bt-finance-panel bt-finance-monthly-panel"><header><div><span>ECURIA</span><h2>Të dalurat · {periodLabel}</h2></div><CalendarDays /></header>
             {timeline.some((item) => item.total) ? <div className={`bt-finance-month-bars ${period === "month" ? "daily" : period === "day" ? "hourly" : ""}`}>
@@ -250,8 +245,9 @@ export default function ExpensesPage() {
       </>}
       {!invalidRange && data && <section className="bt-list-panel bt-expenses-list" aria-busy={loading}>
         <div className="bt-accounts-table-wrap bt-expenses-table-wrap"><table className="bt-accounts-table bt-expenses-table">
-          <thead><tr><th>Data</th><th>Lloji</th><th>Pagesa</th><th>Shuma</th></tr></thead>
+          <thead><tr><th>Shteti</th><th>Data</th><th>Lloji</th><th>Pagesa</th><th>Shuma</th></tr></thead>
           <tbody>{data.items.map((item) => <tr key={item.id} className="bt-expense-row" role="button" tabIndex={0} aria-label={`Shiko detajet për ${categoryNames[item.category] || item.category}`} onClick={() => showExpense(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showExpense(item); } }}>
+            <td data-label="Shteti"><span className="bt-expense-country"><span className="bt-expense-country-flag" aria-hidden="true">{countryFlags[item.country] || "🌐"}</span><span>{item.country || "MK"}</span></span></td>
             <td data-label="Data"><time dateTime={item.expense_date}>{dateTime(item.expense_date)}</time></td>
             <td data-label="Lloji"><span className="bt-expense-type"><span className="bt-expense-type-icon">{item.category === "TANKER_FUEL_INCOMING" ? <Fuel size={17} /> : <ArrowUpRight size={17} />}</span><strong>{categoryNames[item.category] || item.category}</strong></span></td>
             <td data-label="Pagesa"><span className="bt-expense-method">{methodNames[item.payment_method] || item.payment_method}</span></td>
@@ -269,6 +265,7 @@ export default function ExpensesPage() {
         {detailLoading && <p role="status">Duke ngarkuar detajet…</p>}
         {detailError && <p className="bt-inline-error" role="alert">{detailError}</p>}
         {detail && <dl className="bt-fuel-transaction-details">
+          <div><dt>Shteti</dt><dd>{countryNames[detail.country] ? `${detail.country} · ${countryNames[detail.country]}` : detail.country}</dd></div>
           <div><dt>Lloji</dt><dd>{categoryNames[detail.category] || detail.category}</dd></div>
           <div><dt>Data</dt><dd>{dateTime(detail.expense_date)}</dd></div>
           <div><dt>Pagesa</dt><dd>{methodNames[detail.payment_method] || detail.payment_method}</dd></div>
