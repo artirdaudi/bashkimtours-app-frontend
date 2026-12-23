@@ -35,6 +35,7 @@ const invoiceValue = (key, value, currency) => {
   return String(value);
 };
 const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë", UNKNOWN: "E panjohur" };
+const paymentLabel = (method) => method === "UNKNOWN" ? "" : methodNames[method] || method;
 const money = (value, currency) => new Intl.NumberFormat("sq-AL", { style: "currency", currency }).format(Number(value || 0));
 const amountMKD = (value, currency) => Number(value || 0) * (currency === "EUR" ? MKD_PER_EUR : 1);
 const dualMoney = (value, currency = "MKD") => <span className="bt-expense-dual-money"><strong>{money(amountMKD(value, currency), "MKD")}</strong><small>{money(amountMKD(value, currency) / MKD_PER_EUR, "EUR")}</small></span>;
@@ -270,7 +271,7 @@ export default function ExpensesPage() {
             <td data-label="Shteti"><span className="bt-expense-country"><span className="bt-expense-country-flag" aria-hidden="true">{countryFlags[item.country] || "🌐"}</span><span>{item.country || "MK"}</span></span></td>
             <td data-label="Data"><time dateTime={item.expense_date}>{dateTime(item.expense_date)}</time></td>
             <td data-label="Lloji"><span className="bt-expense-type"><span className="bt-expense-type-icon">{item.category === "TANKER_FUEL_INCOMING" ? <Fuel size={17} /> : <ArrowUpRight size={17} />}</span><strong>{categoryNames[item.category] || item.category}</strong></span></td>
-            <td data-label="Pagesa"><span className="bt-expense-method">{methodNames[item.payment_method] || item.payment_method}</span></td>
+            <td data-label="Pagesa"><span className="bt-expense-method">{paymentLabel(item.payment_method)}</span></td>
             <td data-label="Shuma"><span className="bt-expense-amount">{dualMoney(item.amount, item.currency)}<ChevronRight size={17} aria-hidden="true" /></span></td>
           </tr>)}</tbody>
         </table>{!loading && !data.items.length && <p className="bt-income-empty">Nuk ka të dalura për filtrat e zgjedhur.</p>}</div>
@@ -288,7 +289,7 @@ export default function ExpensesPage() {
           <div><dt>Shteti</dt><dd>{countryNames[detail.country] ? `${detail.country} · ${countryNames[detail.country]}` : detail.country}</dd></div>
           <div><dt>Lloji</dt><dd>{categoryNames[detail.category] || detail.category}</dd></div>
           <div><dt>Data</dt><dd>{dateTime(detail.expense_date)}</dd></div>
-          <div><dt>Pagesa</dt><dd>{methodNames[detail.payment_method] || detail.payment_method}</dd></div>
+          <div><dt>Pagesa</dt><dd>{paymentLabel(detail.payment_method)}</dd></div>
           <div><dt>Shuma</dt><dd>{dualMoney(detail.amount, detail.currency)}</dd></div>
           {detail.invoice_id && <div><dt>Fatura</dt><dd><button type="button" className="bt-btn-secondary" onClick={async () => { try { const photo = await taxReturnApi.image(detail.invoice_id); setInvoicePreview(URL.createObjectURL(photo)); } catch (cause) { setDetailError(cause.message); } }}>Shiko faturën #{detail.invoice_id}</button></dd></div>}
           {detail.tax_return_invoice && <>

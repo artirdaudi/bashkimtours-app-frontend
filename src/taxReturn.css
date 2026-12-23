@@ -209,3 +209,7 @@
 .bt-tax-invoice-file .bt-tax-file-main small { display: block; width: auto; padding: 0; }
 .bt-tax-invoice-download { position: absolute; right: 9px; bottom: 14px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1d4ed8; cursor: pointer; }
 .bt-tax-invoice-download:hover { background: #eff6ff; }
+
+.bt-tax-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; color: #64748b; }
+.bt-tax-pagination button { min-height: 38px; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1d4ed8; cursor: pointer; }
+.bt-tax-pagination button:disabled { opacity: .5; cursor: default; }
