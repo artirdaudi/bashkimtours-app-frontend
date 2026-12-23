@@ -2081,10 +2081,73 @@
 }
 .bt-expenses-list {
   margin-top: 20px;
+  padding: 0;
+  overflow: hidden;
 }
-.bt-expense-row { cursor: pointer; }
-.bt-expense-row:hover { background: #f5f8fc; }
-.bt-expense-row:focus-visible { outline: 2px solid var(--finance-teal); outline-offset: -2px; }
+.bt-expense-category-grid header > .bt-expense-category-icon {
+  display: grid;
+  flex: 0 0 42px;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 11px;
+  background: #e6f7f8;
+  color: #078f99;
+}
+.bt-expense-category-grid header > .bt-expense-category-icon svg { width: 22px; height: 22px; }
+.bt-expense-dashboard-grid .bt-finance-month-bars i { background: linear-gradient(#17bec8, #0b5b97); }
+.bt-expense-footer-note { margin-bottom: 22px; }
+.bt-expenses-table-wrap { width: 100%; overflow-x: auto; }
+.bt-expenses-table { min-width: 620px; }
+.bt-expenses-table thead { background: #f6f9fc; }
+.bt-expenses-table th {
+  padding: 15px 20px;
+  color: #637582;
+  font: 800 11px "DM Sans", sans-serif;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.bt-expenses-table td { padding: 15px 20px; color: #253743; }
+.bt-expenses-table th:last-child,
+.bt-expenses-table td:last-child { text-align: right; }
+.bt-expense-row { cursor: pointer; transition: background .15s ease; }
+.bt-expense-row:last-child td { border-bottom: 0; }
+.bt-expense-row:hover { background: #f3f8fc; }
+.bt-expense-row:focus-visible { outline: 2px solid #0faab7; outline-offset: -2px; background: #f3f8fc; }
+.bt-expense-row time { color: #526576; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.bt-expense-type { display: inline-flex; align-items: center; gap: 11px; min-width: 0; }
+.bt-expense-type strong { color: #173755; font-size: 13px; font-weight: 800; }
+.bt-expense-type-icon { display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #eaf2fc; color: #1257a0; }
+.bt-expense-method { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 9px; border: 1px solid #dce5eb; border-radius: 999px; background: #f8fafc; color: #526576; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bt-expense-amount { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; color: #b42318; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.bt-expense-amount svg { color: #98a8b7; transition: transform .15s ease; }
+.bt-expense-dual-money { display: inline-flex; flex-direction: column; align-items: inherit; gap: 2px; line-height: 1.3; white-space: nowrap; }
+.bt-expense-dual-money strong { color: inherit; font-size: inherit; font-weight: 800; }
+.bt-expense-dual-money small { color: #728193; font-size: .78em; font-weight: 600; }
+.bt-expense-amount .bt-expense-dual-money { align-items: flex-end; }
+.bt-finance-total-card > .bt-expense-dual-money { position: relative; z-index: 1; align-items: flex-start; margin: 11px 0; font-size: clamp(30px, 4vw, 43px); letter-spacing: -.045em; }
+.bt-finance-total-card > .bt-expense-dual-money small { color: rgba(255, 255, 255, .72); font-size: .45em; letter-spacing: 0; }
+.bt-income-source-value .bt-expense-dual-money { align-items: flex-start; font-size: 25px; }
+.bt-income-source-value .bt-expense-dual-money small { font-size: 13px; }
+.bt-finance-month-bars > div { grid-template-rows: 36px 1fr 22px; }
+.bt-finance-month-bars .bt-expense-dual-money { align-items: center; font-size: 8px; }
+.bt-finance-month-bars .bt-expense-dual-money small { font-size: 7px; }
+.bt-finance-ranking .bt-expense-dual-money { align-items: flex-end; font-size: 11px; }
+.bt-finance-ranking .bt-expense-dual-money small { font-size: 9px; }
+.bt-expense-row:hover .bt-expense-amount svg { transform: translateX(3px); color: #1257a0; }
+.bt-expenses-list .bt-fuel-transaction-pagination { margin: 0; padding: 13px 20px; border-top: 1px solid #e8edf2; background: #fbfcfe; }
+@media (max-width: 650px) {
+  .bt-expenses-table-wrap { overflow: visible; }
+  .bt-expenses-table { min-width: 0; }
+  .bt-expenses-table thead { display: none; }
+  .bt-expenses-table tbody { display: grid; gap: 10px; padding: 12px; }
+  .bt-expenses-table tbody tr { display: grid; gap: 8px; padding: 14px; border: 1px solid #e5ebf0; border-radius: 12px; background: #fff; }
+  .bt-expenses-table tbody td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: 0; text-align: right; }
+  .bt-expenses-table tbody td::before { content: attr(data-label); color: #7b8998; font-size: 11px; font-weight: 700; text-align: left; }
+  .bt-expenses-table tbody td:last-child { padding-top: 9px; border-top: 1px solid #edf1f5; }
+  .bt-expenses-list .bt-fuel-transaction-pagination { padding: 12px; }
+}
 .bt-finance-total-card,
 .bt-finance-stat-card {
   min-height: 155px;
@@ -2352,6 +2415,7 @@
   flex: 1;
   text-align: center;
 }
+.bt-expense-dashboard-grid .bt-finance-month-bars > div { grid-template-rows: 36px 1fr 22px; }
 .bt-finance-month-bars strong {
   overflow: hidden;
   color: #475467;

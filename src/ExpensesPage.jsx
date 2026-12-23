@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronDown, Layers3, RefreshCw } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronDown, ChevronRight, Fuel, Layers3, RefreshCw } from "lucide-react";
 import DateInput from "./DateInput";
 import CharterReferencePicker from "./CharterReferencePicker";
 import { Modal } from "./PortalPages";
 import { expensesApi } from "./api";
+import { MKD_PER_EUR } from "./charterCurrency";
 
 const monthNames = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", "Gusht", "Shtator", "Tetor", "Nëntor", "Dhjetor"];
 const today = () => {
@@ -13,8 +14,41 @@ const today = () => {
 };
 const categoryNames = { TANKER_FUEL_INCOMING: "Naftë hyrëse në tanker" };
 const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë" };
+const categoryColors = { TANKER_FUEL_INCOMING: "#0faab7" };
 const money = (value, currency) => new Intl.NumberFormat("sq-AL", { style: "currency", currency }).format(Number(value || 0));
+const amountMKD = (value, currency) => Number(value || 0) * (currency === "EUR" ? MKD_PER_EUR : 1);
+const dualMoney = (value, currency = "MKD") => <span className="bt-expense-dual-money"><strong>{money(amountMKD(value, currency), "MKD")}</strong><small>{money(amountMKD(value, currency) / MKD_PER_EUR, "EUR")}</small></span>;
 const dateTime = (value) => new Intl.DateTimeFormat("sq-AL", { timeZone: "Europe/Skopje", dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+const localParts = (value) => Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Skopje", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
+}).formatToParts(new Date(value)).map((part) => [part.type, part.value]));
+async function getAllExpenses(filters) {
+  const first = await expensesApi.list({ ...filters, page: 1, page_size: 100 });
+  const items = [...first.items];
+  for (let start = 2; start <= first.total_pages; start += 5) {
+    const pages = await Promise.all(Array.from({ length: Math.min(5, first.total_pages - start + 1) }, (_, index) =>
+      expensesApi.list({ ...filters, page: start + index, page_size: 100 })));
+    pages.forEach((response) => items.push(...response.items));
+  }
+  return items;
+}
+function buildAnalytics(items) {
+  const byDate = new Map();
+  const byHour = new Map();
+  const byCategory = new Map();
+  items.forEach((item) => {
+    const parts = localParts(item.expense_date);
+    const date = `${parts.year}-${parts.month}-${parts.day}`;
+    const hour = Number(parts.hour);
+    const amount = amountMKD(item.amount, item.currency);
+    byDate.set(date, (byDate.get(date) || 0) + amount);
+    byHour.set(hour, (byHour.get(hour) || 0) + amount);
+    byCategory.set(item.category, (byCategory.get(item.category) || 0) + amount);
+  });
+  return { by_date: [...byDate].map(([date, total]) => ({ date, total })),
+    by_hour: [...byHour].map(([hour, total]) => ({ hour, total })),
+    by_category: [...byCategory].map(([category, total]) => ({ category, total })) };
+}
 const rangeFor = (period, day, month, year, from, to) => {
   if (period === "day") return [day, day];
   if (period === "range") return [from, to];
@@ -23,6 +57,31 @@ const rangeFor = (period, day, month, year, from, to) => {
     return [`${month}-01`, `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`];
   }
   return [`${year}-01-01`, `${year}-12-31`];
+};
+const expenseTimeline = (analytics, period, month, from, to) => {
+  const days = new Map();
+  (analytics?.by_date || []).forEach((item) => days.set(item.date, (days.get(item.date) || 0) + item.total));
+  if (period === "day") {
+    const hours = new Map();
+    (analytics?.by_hour || []).forEach((item) => hours.set(item.hour, (hours.get(item.hour) || 0) + item.total));
+    return Array.from({ length: 24 }, (_, hour) => ({ key: hour, label: `${String(hour).padStart(2, "0")}:00`, total: hours.get(hour) || 0 }));
+  }
+  if (period === "month" || (period === "range" && (new Date(`${to}T00:00:00Z`) - new Date(`${from}T00:00:00Z`)) <= 30 * 86400000)) {
+    const start = period === "month" ? `${month}-01` : from;
+    const end = period === "month" ? `${month}-${String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, "0")}` : to;
+    const result = [];
+    for (let day = new Date(`${start}T00:00:00Z`); day <= new Date(`${end}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+      const key = day.toISOString().slice(0, 10);
+      result.push({ key, label: String(day.getUTCDate()), total: days.get(key) || 0 });
+    }
+    return result;
+  }
+  const months = new Map();
+  for (let monthIndex = 0; monthIndex < (period === "year" ? 12 : 0); monthIndex++) {
+    months.set(`${from.slice(0, 4)}-${String(monthIndex + 1).padStart(2, "0")}`, 0);
+  }
+  days.forEach((total, day) => months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) || 0) + total));
+  return [...months].sort(([a], [b]) => a.localeCompare(b)).map(([key, total]) => ({ key, label: `${monthNames[Number(key.slice(5, 7)) - 1]}${period === "range" ? ` ${key.slice(0, 4)}` : ""}`, total }));
 };
 
 export default function ExpensesPage() {
@@ -41,6 +100,7 @@ export default function ExpensesPage() {
   const [pageSize, setPageSize] = useState(20);
   const [data, setData] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedExpense, setSelectedExpense] = useState(null);
@@ -56,8 +116,17 @@ export default function ExpensesPage() {
   useEffect(() => {
     if (invalidRange) return undefined;
     let cancelled = false;
-    Promise.all([expensesApi.list({ ...filters, page, page_size: pageSize }), expensesApi.summary(filters)])
-      .then(([list, totals]) => { if (!cancelled) { setData(list); setSummary(totals); setError(""); } })
+    Promise.all([expensesApi.summary(filters), getAllExpenses(filters)])
+      .then(([totals, allExpenses]) => { if (!cancelled) { setSummary(totals); setAnalytics(buildAnalytics(allExpenses)); setError(""); } })
+      .catch((requestError) => { if (!cancelled) setError(requestError.message); })
+    return () => { cancelled = true; };
+  }, [filters, invalidRange]);
+
+  useEffect(() => {
+    if (invalidRange) return undefined;
+    let cancelled = false;
+    expensesApi.list({ ...filters, page, page_size: pageSize })
+      .then((list) => { if (!cancelled) setData(list); })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -65,6 +134,17 @@ export default function ExpensesPage() {
 
   const changeFilter = (setter) => (value) => { setter(value); setPage(1); setLoading(true); };
   const totals = summary?.totals_by_currency || [];
+  const totalMKD = totals.reduce((sum, item) => sum + amountMKD(item.total_amount, item.currency), 0);
+  const categoryIds = [...new Set([...Object.keys(categoryNames), ...(analytics?.by_category || []).map((item) => item.category)])];
+  const categoryTotals = categoryIds.map((id) => ({
+    id, name: categoryNames[id] || id, total: (analytics?.by_category || []).find((item) => item.category === id)?.total || 0,
+  })).sort((a, b) => b.total - a.total);
+  const categoryGrandTotal = categoryTotals.reduce((sum, item) => sum + item.total, 0);
+  const timeline = !invalidRange ? expenseTimeline(analytics, period, selectedMonth, dateFrom, dateTo) : [];
+  const maxTimeline = Math.max(1, ...timeline.map((item) => item.total));
+  const periodLabel = period === "day" ? selectedDay.split("-").reverse().join("/")
+    : period === "month" ? `${monthNames[Number(selectedMonth.slice(5, 7)) - 1]} ${selectedMonth.slice(0, 4)}`
+      : period === "range" ? `${dateFrom.split("-").reverse().join("/")} – ${dateTo.split("-").reverse().join("/")}` : selectedYear;
   const showExpense = async (item) => {
     setSelectedExpense(item);
     setDetail(null);
@@ -142,16 +222,41 @@ export default function ExpensesPage() {
       {!invalidRange && summary && <section className="bt-finance-overview bt-finance-overview--total-only">
         <article className="bt-finance-total-card">
           <div><span>TË DALURAT GJITHSEJ</span><small>{summary.total_count} regjistrime për periudhën e zgjedhur</small></div>
-          <strong>{totals.length ? totals.map((item) => money(item.total_amount, item.currency)).join(" · ") : "0,00 €"}</strong>
-          <div className="bt-finance-total-meta">
-            <span><ArrowUpRight /> Totalet sipas valutës</span>
-          </div>
+          {dualMoney(totalMKD)}
         </article>
       </section>}
+      {!invalidRange && analytics && <>
+        <div className="bt-finance-section-heading bt-finance-section-heading--simple"><h2>Llojet</h2></div>
+        <section className="bt-income-source-grid bt-expense-category-grid" aria-label="Të dalurat sipas llojit">
+          {categoryTotals.map((item) => <article key={item.id} style={{ "--source-color": categoryColors[item.id] || "#1257a0" }}>
+            <header><span className="bt-expense-category-icon"><Fuel size={22} /></span><div><h3>{item.name}</h3><p>Shpenzimet e regjistruara</p></div></header>
+            <div className="bt-income-source-value bt-income-source-value--clean">{dualMoney(item.total)}</div>
+            <div className="bt-income-source-share"><span style={{ width: categoryGrandTotal ? `${(item.total / categoryGrandTotal) * 100}%` : "0%" }} /><small>{categoryGrandTotal ? `${((item.total / categoryGrandTotal) * 100).toFixed(1)}% e të dalurave të regjistruara` : "Pa të dalura në këtë periudhë"}</small></div>
+          </article>)}
+        </section>
+        <section className="bt-finance-dashboard-grid bt-expense-dashboard-grid">
+          <article className="bt-finance-panel bt-finance-monthly-panel"><header><div><span>ECURIA</span><h2>Të dalurat · {periodLabel}</h2></div><CalendarDays /></header>
+            {timeline.some((item) => item.total) ? <div className={`bt-finance-month-bars ${period === "month" ? "daily" : period === "day" ? "hourly" : ""}`}>
+              {timeline.map((item) => <div key={item.key}>{dualMoney(item.total)}<span><i style={{ height: `${Math.max(4, (item.total / maxTimeline) * 100)}%` }} /></span><small>{item.label}</small></div>)}
+            </div> : <p className="bt-income-empty">Nuk ka të dalura për këtë periudhë.</p>}
+          </article>
+          <article className="bt-finance-panel bt-finance-office-panel"><header><div><span>NDARJA</span><h2>Sipas llojit</h2></div><Layers3 /></header>
+            <div className="bt-finance-ranking">{categoryTotals.some((item) => item.total) ? categoryTotals.filter((item) => item.total).map((item) => {
+              const percentage = categoryGrandTotal ? (item.total / categoryGrandTotal) * 100 : 0;
+              return <div key={item.id}><span className="bt-finance-rank-icon"><Fuel size={18} /></span><div><strong>{item.name}</strong><small>{percentage.toFixed(1)}% e totalit</small><i><b style={{ width: `${percentage}%` }} /></i></div>{dualMoney(item.total)}</div>;
+            }) : <p className="bt-income-empty">Nuk ka të dhëna sipas llojit.</p>}</div>
+          </article>
+        </section>
+      </>}
       {!invalidRange && data && <section className="bt-list-panel bt-expenses-list" aria-busy={loading}>
-        <div className="bt-accounts-table-wrap"><table className="bt-accounts-table">
+        <div className="bt-accounts-table-wrap bt-expenses-table-wrap"><table className="bt-accounts-table bt-expenses-table">
           <thead><tr><th>Data</th><th>Lloji</th><th>Pagesa</th><th>Shuma</th></tr></thead>
-          <tbody>{data.items.map((item) => <tr key={item.id} className="bt-expense-row" role="button" tabIndex={0} aria-label={`Shiko detajet për ${categoryNames[item.category] || item.category}`} onClick={() => showExpense(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showExpense(item); } }}><td>{dateTime(item.expense_date)}</td><td>{categoryNames[item.category] || item.category}</td><td>{methodNames[item.payment_method] || item.payment_method}</td><td>{money(item.amount, item.currency)}</td></tr>)}</tbody>
+          <tbody>{data.items.map((item) => <tr key={item.id} className="bt-expense-row" role="button" tabIndex={0} aria-label={`Shiko detajet për ${categoryNames[item.category] || item.category}`} onClick={() => showExpense(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showExpense(item); } }}>
+            <td data-label="Data"><time dateTime={item.expense_date}>{dateTime(item.expense_date)}</time></td>
+            <td data-label="Lloji"><span className="bt-expense-type"><span className="bt-expense-type-icon">{item.category === "TANKER_FUEL_INCOMING" ? <Fuel size={17} /> : <ArrowUpRight size={17} />}</span><strong>{categoryNames[item.category] || item.category}</strong></span></td>
+            <td data-label="Pagesa"><span className="bt-expense-method">{methodNames[item.payment_method] || item.payment_method}</span></td>
+            <td data-label="Shuma"><span className="bt-expense-amount">{dualMoney(item.amount, item.currency)}<ChevronRight size={17} aria-hidden="true" /></span></td>
+          </tr>)}</tbody>
         </table>{!loading && !data.items.length && <p className="bt-income-empty">Nuk ka të dalura për filtrat e zgjedhur.</p>}</div>
         <div className="bt-fuel-transaction-pagination">
           <button type="button" className="bt-btn-secondary" disabled={loading || page <= 1} onClick={() => { setPage(page - 1); setLoading(true); }}>Mbrapa</button>
@@ -167,13 +272,13 @@ export default function ExpensesPage() {
           <div><dt>Lloji</dt><dd>{categoryNames[detail.category] || detail.category}</dd></div>
           <div><dt>Data</dt><dd>{dateTime(detail.expense_date)}</dd></div>
           <div><dt>Pagesa</dt><dd>{methodNames[detail.payment_method] || detail.payment_method}</dd></div>
-          <div><dt>Shuma</dt><dd>{money(detail.amount, detail.currency)}</dd></div>
+          <div><dt>Shuma</dt><dd>{dualMoney(detail.amount, detail.currency)}</dd></div>
           {detail.category === "TANKER_FUEL_INCOMING" && detail.source_detail && <>
             <div><dt>Rezervari</dt><dd>{detail.source_detail.tank_name}</dd></div>
             <div><dt>Furnitori</dt><dd>{detail.source_detail.supplier_name}</dd></div>
             <div><dt>Sasia hyrëse</dt><dd>{new Intl.NumberFormat("sq-AL").format(Number(detail.source_detail.quantity_liters))} L</dd></div>
-            <div><dt>Çmimi për litër</dt><dd>{detail.source_detail.unit_price == null ? "—" : money(detail.source_detail.unit_price, detail.source_detail.currency || detail.currency)}</dd></div>
-            <div><dt>Shuma totale</dt><dd>{detail.source_detail.total_amount == null ? "—" : money(detail.source_detail.total_amount, detail.source_detail.currency || detail.currency)}</dd></div>
+            <div><dt>Çmimi për litër</dt><dd>{detail.source_detail.unit_price == null ? "—" : dualMoney(detail.source_detail.unit_price, detail.source_detail.currency || detail.currency)}</dd></div>
+            <div><dt>Shuma totale</dt><dd>{detail.source_detail.total_amount == null ? "—" : dualMoney(detail.source_detail.total_amount, detail.source_detail.currency || detail.currency)}</dd></div>
             <div><dt>Data e hyrjes</dt><dd>{dateTime(detail.source_detail.transaction_date)}</dd></div>
             {detail.source_detail.comment && <div className="bt-fuel-comment-detail"><dt>Komenti</dt><dd>{detail.source_detail.comment}</dd></div>}
           </>}
