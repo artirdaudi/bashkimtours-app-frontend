@@ -16,6 +16,24 @@ const today = () => {
 const categoryNames = { TANKER_FUEL_INCOMING: "Naftë hyrëse në tanker", TAX_RETURN_FUEL: "Karburant · faturë", TAX_RETURN_TOLL: "Pagesë rruge · faturë", TAX_RETURN_BUS_STATION: "Stacion autobusi · faturë", TAX_RETURN_HOTEL: "Hotel · faturë", TAX_RETURN_OTHER: "Tjetër · faturë", TAX_RETURN_UNKNOWN: "E panjohur · faturë" };
 const countryFlags = { MK: "🇲🇰", AT: "🇦🇹", DE: "🇩🇪", SI: "🇸🇮", HR: "🇭🇷", CH: "🇨🇭", RS: "🇷🇸", HU: "🇭🇺", IT: "🇮🇹", XK: "🇽🇰", AL: "🇦🇱", BG: "🇧🇬", GR: "🇬🇷", BA: "🇧🇦", ME: "🇲🇪", CZ: "🇨🇿", SK: "🇸🇰" };
 const countryNames = { MK: "Maqedonia e Veriut", AT: "Austria", DE: "Gjermania", SI: "Sllovenia", HR: "Kroacia", CH: "Zvicra", RS: "Serbia", HU: "Hungaria", IT: "Italia", XK: "Kosova", AL: "Shqipëria", BG: "Bullgaria", GR: "Greqia", BA: "Bosnja dhe Hercegovina", ME: "Mali i Zi", CZ: "Çekia", SK: "Sllovakia" };
+const invoiceFields = [
+  ["category", "Lloji i faturës"], ["country", "Shteti i faturës"], ["date", "Data e faturës"],
+  ["time", "Ora"], ["supplier", "Furnizuesi"], ["city", "Qyteti"],
+  ["invoice_number", "Numri i faturës"], ["registration_number", "Targa"],
+  ["driver_name", "Shoferi"], ["description", "Përshkrimi"],
+  ["net_amount", "Shuma neto"], ["vat_amount", "TVSH"],
+  ["vat_rate", "Norma e TVSH-së"], ["gross_amount", "Shuma e paguar"],
+  ["currency", "Valuta"],
+];
+const fuelInvoiceFields = [["fuel_type", "Lloji i karburantit"], ["quantity_liters", "Sasia (litra)"], ["price_per_liter", "Çmimi për litër"]];
+const invoiceValue = (key, value, currency) => {
+  if (value == null || value === "") return "—";
+  if (key === "category") return { FUEL: "Karburant", TOLL: "Pagesë rruge", BUS_STATION: "Stacion autobusi", HOTEL: "Hotel", OTHER: "Tjetër", UNKNOWN: "E panjohur" }[value] || value;
+  if (key === "country") return countryNames[value] ? `${value} · ${countryNames[value]}` : value;
+  if (["net_amount", "vat_amount", "gross_amount", "price_per_liter"].includes(key)) return `${new Intl.NumberFormat("sq-AL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value))} ${currency || ""}`;
+  if (key === "vat_rate") return `${value}%`;
+  return String(value);
+};
 const methodNames = { CASH: "Para në dorë", BANK: "Bankë", CARD: "Kartë", INVOICE: "Faturë", UNKNOWN: "E panjohur" };
 const money = (value, currency) => new Intl.NumberFormat("sq-AL", { style: "currency", currency }).format(Number(value || 0));
 const amountMKD = (value, currency) => Number(value || 0) * (currency === "EUR" ? MKD_PER_EUR : 1);
@@ -273,6 +291,10 @@ export default function ExpensesPage() {
           <div><dt>Pagesa</dt><dd>{methodNames[detail.payment_method] || detail.payment_method}</dd></div>
           <div><dt>Shuma</dt><dd>{dualMoney(detail.amount, detail.currency)}</dd></div>
           {detail.invoice_id && <div><dt>Fatura</dt><dd><button type="button" className="bt-btn-secondary" onClick={async () => { try { const photo = await taxReturnApi.image(detail.invoice_id); setInvoicePreview(URL.createObjectURL(photo)); } catch (cause) { setDetailError(cause.message); } }}>Shiko faturën #{detail.invoice_id}</button></dd></div>}
+          {detail.tax_return_invoice && <>
+            {invoiceFields.map(([key, label]) => <div key={`invoice-${key}`}><dt>{label}</dt><dd>{invoiceValue(key, detail.tax_return_invoice.data[key], detail.tax_return_invoice.data.currency)}</dd></div>)}
+            {detail.tax_return_invoice.data.category === "FUEL" && fuelInvoiceFields.map(([key, label]) => <div key={`fuel-${key}`}><dt>{label}</dt><dd>{invoiceValue(key, detail.tax_return_invoice.data.fuel?.[key], detail.tax_return_invoice.data.currency)}</dd></div>)}
+          </>}
           {detail.category === "TANKER_FUEL_INCOMING" && detail.source_detail && <>
             <div><dt>Rezervari</dt><dd>{detail.source_detail.tank_name}</dd></div>
             <div><dt>Furnitori</dt><dd>{detail.source_detail.supplier_name}</dd></div>

@@ -15,6 +15,7 @@ export default function TaxReturnReports() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [imagePreview, setImagePreview] = useState(null);
+  const [thumbnails, setThumbnails] = useState({});
   useEffect(() => { let active = true; archiveRecords().then((rows) => { if (active) setRecords(rows); }).catch((error) => { if (active) setLoadError(error.message); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
   const [path, setPath] = useState([]);
   const [view, setView] = useState('folders');
@@ -29,6 +30,22 @@ export default function TaxReturnReports() {
     const date = recordDate(record);
     return record.data?.country === country && date && String(date.getFullYear()) === year && String(date.getMonth() + 1).padStart(2, '0') === month;
   });
+  useEffect(() => {
+    if (path[3] !== 'invoices') return undefined;
+    let active = true;
+    const urls = [];
+    const matching = records.filter((record) => record.data?.country === country && record.data?.date?.startsWith(`${year}-${month}-`));
+    Promise.all(matching.map(async (record) => {
+      try {
+        const image = await taxReturnApi.image(record.id);
+        const url = URL.createObjectURL(image);
+        if (!active) { URL.revokeObjectURL(url); return [record.id, null]; }
+        urls.push(url);
+        return [record.id, url];
+      } catch { return [record.id, null]; }
+    })).then((entries) => { if (active) setThumbnails(Object.fromEntries(entries)); });
+    return () => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [records, country, year, month, path]);
   const tableRecords = records.filter((record) => {
     const date = recordDate(record);
     return (!country || record.data?.country === country) && (!year || (date && String(date.getFullYear()) === year)) && (!month || (date && String(date.getMonth() + 1).padStart(2, '0') === month));
@@ -36,10 +53,11 @@ export default function TaxReturnReports() {
   const runDownload = async (kind) => { setMenu(''); setActionError(''); try { if (kind === 'month') await downloadMonth(invoices, country, year, month); else if (kind === 'report') await downloadReport(invoices, country, year, month); else if (!(await downloadInvoices(invoices, year, month, country))) setActionError('Nuk ka foto të ruajtura për këtë muaj.'); } catch { setActionError('Shkarkimi dështoi. Provoni përsëri.'); } };
   const openImage = async (record) => { try { const blob = await taxReturnApi.image(record.id); setImagePreview({ url: URL.createObjectURL(blob), name: record.data?.supplier || record.data?.invoice_number || 'Fatura' }); } catch (error) { setActionError(error.message); } };
   const closeImage = () => { if (imagePreview) URL.revokeObjectURL(imagePreview.url); setImagePreview(null); };
+  const downloadImage = async (record) => { try { const blob = await taxReturnApi.image(record.id); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `${record.data?.date || 'fatura'}-${record.id}.jpg`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); } catch (error) { setActionError(error.message); } };
   const open = (value) => setPath([...path, value]);
   const folder = (value, name = value) => <button type="button" key={value} className="bt-tax-folder" onClick={() => open(value)}><Folder size={25} /><span>{name}</span><ChevronRight size={17} /></button>;
   return <div className="bt-page bt-tax-return bt-tax-reports">
-    <header className="bt-page-header"><div><h1>Tax Return</h1><p className="bt-tax-concept-note">Faturat e regjistruara dhe raportet mujore.</p></div></header>
+    <header className="bt-page-header"><div><h1>Tax Return</h1></div></header>
     <div className="bt-tax-report-filters">
       <label><span>Shteti</span><div><select aria-label="Shteti" value={country || ''} onChange={(event) => setPath(event.target.value ? [event.target.value] : [])}><option value="">Të gjitha shtetet</option>{availableCountries.map((value) => <option key={value} value={value}>{countryName(value)}</option>)}</select></div></label>
       {country && <label><span>Viti</span><div><select aria-label="Viti" value={year || ''} onChange={(event) => setPath(event.target.value ? [country, event.target.value] : [country])}><option value="">Të gjithë vitet</option>{availableYears.map((value) => <option key={value} value={value}>{value}</option>)}</select></div></label>}
@@ -58,7 +76,7 @@ export default function TaxReturnReports() {
         {country && !year && availableYears.map((value) => folder(value))}
         {year && !month && availableMonths.map((value) => folder(value, monthName(value)))}
         {month && path.length === 3 && <><div className="bt-tax-file bt-tax-concept-file bt-tax-file-action"><button type="button" className="bt-tax-file-main" onClick={() => setReportOpen(true)}><FileSpreadsheet size={24} /><span>raporti.xlsx</span><small>Shiko raportin</small></button><button type="button" className="bt-tax-file-more" aria-label="Veprimet e raportit" title="Veprimet e raportit" onClick={() => setMenu(menu === 'report' ? '' : 'report')}><MoreVertical size={19} /></button>{menu === 'report' && <div className="bt-tax-file-menu"><button type="button" onClick={() => { void runDownload('report'); }}><Download size={15} /> Download Excel</button></div>}</div><div className="bt-tax-folder bt-tax-file-action"><button type="button" className="bt-tax-file-main" onClick={() => open('invoices')}><Folder size={25} /><span>invoices</span><ChevronRight size={17} /></button><button type="button" className="bt-tax-file-more" aria-label="Veprimet e invoices" title="Veprimet e invoices" onClick={() => setMenu(menu === 'invoices' ? '' : 'invoices')}><MoreVertical size={19} /></button>{menu === 'invoices' && <div className="bt-tax-file-menu"><button type="button" onClick={() => { void runDownload('invoices'); }}><Download size={15} /> Download invoices</button></div>}</div></>}
-        {path[3] === 'invoices' && (invoices.length ? invoices.map((record, index) => <div className="bt-tax-file" key={record.id || index}><button type="button" className="bt-tax-file-main" onClick={() => { void openImage(record); }}><FileText size={22} /><span>{record.data?.supplier || record.data?.invoice_number || `Fatura ${index + 1}`}</span><small>{record.data?.gross_amount != null ? `${record.data.gross_amount} ${record.data.currency || ''}` : 'Faturë'}</small></button></div>) : <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë muaj.</p>)}
+        {path[3] === 'invoices' && (invoices.length ? invoices.map((record, index) => <div className="bt-tax-file bt-tax-invoice-file" key={record.id || index}><button type="button" className="bt-tax-file-main" onClick={() => { void openImage(record); }} aria-label={`Shiko foton e ${record.data?.supplier || `faturës ${index + 1}`}`}>{thumbnails[record.id] ? <img className="bt-tax-invoice-thumbnail" src={thumbnails[record.id]} alt="" /> : <span className="bt-tax-invoice-thumbnail bt-tax-invoice-thumbnail--empty"><FileText size={28} /></span>}<span className="bt-tax-invoice-name">{record.data?.supplier || record.data?.invoice_number || `Fatura ${index + 1}`}</span><small>{record.data?.gross_amount != null ? `${record.data.gross_amount} ${record.data.currency || ''}` : 'Faturë'}</small></button><button type="button" className="bt-tax-invoice-download" aria-label={`Shkarko foton e faturës ${record.data?.invoice_number || record.id}`} title="Shkarko foton" onClick={() => { void downloadImage(record); }}><Download size={18} /></button></div>) : <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë muaj.</p>)}
       </div>
     </section>
     : <section className="bt-tax-files bt-tax-table-section" aria-label="Faturat në tabelë"><div className="bt-tax-table-scroll"><table className="bt-tax-table"><thead><tr><th>Data</th><th>Shteti</th><th>Lloji</th><th>Furnizuesi</th><th>Nr. faturës</th><th>Shuma bruto</th><th>Detaje</th></tr></thead><tbody>{tableRecords.map((record, index) => { const data = record.data || {}; const details = { ...data, ...(data.fuel || {}) }; return <tr key={record.id || index}><td>{data.date || '—'}</td><td>{countryName(data.country) || '—'}</td><td>{categoryNames[data.category] || data.category || '—'}</td><td>{data.supplier || '—'}</td><td>{data.invoice_number || '—'}</td><td className="bt-tax-table-amount">{data.gross_amount != null ? `${data.gross_amount} ${data.currency || ''}` : '—'}</td><td><details><summary>Shiko</summary><dl>{Object.entries(fieldNames).filter(([key]) => details[key] != null && details[key] !== '').map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{String(details[key])}{key === 'vat_rate' ? '%' : ''}</dd></div>)}</dl></details></td></tr>; })}</tbody></table></div>{tableRecords.length === 0 && <p className="bt-tax-files-empty">Nuk ka fatura të regjistruara për këtë përzgjedhje.</p>}</section>}

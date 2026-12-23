@@ -200,3 +200,12 @@
 .bt-tax-photo-dialog { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; }
 .bt-tax-photo-dialog img { display: block; max-width: min(96vw, 1100px); max-height: 92dvh; object-fit: contain; border-radius: 8px; }
 .bt-tax-photo-close { position: absolute; top: 8px; right: 8px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0f172acc; color: #fff; cursor: pointer; }
+
+.bt-tax-invoice-file { position: relative; display: block; padding: 0; overflow: hidden; }
+.bt-tax-invoice-file .bt-tax-file-main { display: grid; width: 100%; gap: 7px; padding: 8px 8px 12px; }
+.bt-tax-invoice-thumbnail { display: block; width: 100%; height: 150px; border-radius: 7px; background: #e2e8f0; object-fit: contain; }
+.bt-tax-invoice-thumbnail--empty { display: grid; place-items: center; color: #64748b; }
+.bt-tax-invoice-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 34px; font-weight: 600; }
+.bt-tax-invoice-file .bt-tax-file-main small { display: block; width: auto; padding: 0; }
+.bt-tax-invoice-download { position: absolute; right: 9px; bottom: 14px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1d4ed8; cursor: pointer; }
+.bt-tax-invoice-download:hover { background: #eff6ff; }
