@@ -193,7 +193,3 @@
 .bt-invoice-enhancement-fallback button { min-height: 44px; padding: 0 13px; border: 1px solid #fff8; border-radius: 9px; background: #fff; color: #073878; font-weight: 700; cursor: pointer; }
 .bt-invoice-enhancement-fallback button:last-child { background: var(--bt-blue); color: #fff; }
 
-/* Results display without the scanned photo panel. */
-.bt-tax-results { grid-template-columns: minmax(0, 1fr); }
-.bt-tax-data-panel > .bt-tax-result-actions { position: static; display: flex; flex-direction: row; justify-content: flex-end; gap: 8px; }
-.bt-tax-data-panel > .bt-tax-result-actions button { border-color: #dce4ee; background: #f1f5f9; color: #172033; }
