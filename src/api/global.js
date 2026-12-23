@@ -6,6 +6,16 @@ export const authApi = {
   changePassword: (b) =>
     api("/auth/change-password", { method: "POST", body: JSON.stringify(b) }),
 };
+export const expensesApi = {
+  list: (params) => api(`/expenses${query(params)}`),
+  summary: (params) => api(`/expenses/summary${query(params)}`),
+  get: (id) => api(`/expenses/${id}`),
+  details: (id) => api(`/expenses/${id}/details`),
+  getBySource: (category, expenseId) => api(`/expenses/source/${category}/${expenseId}`),
+  create: (body) => api("/expenses", { method: "POST", body: JSON.stringify(body) }),
+  update: (id, body) => api(`/expenses/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  remove: (id) => api(`/expenses/${id}`, { method: "DELETE" }),
+};
 export const rolesApi = {
   list: () => api("/auth/roles"),
   create: (body) => api("/auth/roles", { method: "POST", body: JSON.stringify(body) }),

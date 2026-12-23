@@ -2063,6 +2063,28 @@
   gap: 13px;
   margin-bottom: 28px;
 }
+.bt-expenses-filter-toolbar,
+.bt-expenses-extra-filters {
+  grid-column: 1 / -1;
+}
+.bt-expenses-filter-toolbar { margin-top: 0; }
+.bt-expenses-extra-filters { margin-top: 0; }
+.bt-expenses-extra-filters .bt-fuel-filters {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.bt-expenses-extra-filters .bt-external-dropdown {
+  min-width: 180px;
+  flex: 1 1 180px;
+}
+.bt-expenses-list {
+  margin-top: 20px;
+}
+.bt-expense-row { cursor: pointer; }
+.bt-expense-row:hover { background: #f5f8fc; }
+.bt-expense-row:focus-visible { outline: 2px solid var(--finance-teal); outline-offset: -2px; }
 .bt-finance-total-card,
 .bt-finance-stat-card {
   min-height: 155px;

@@ -22,6 +22,7 @@ const calculatedTotal = (quantity, unitPrice) => {
   const total = Number(quantity) * Number(unitPrice);
   return Number.isFinite(total) && total > 0 ? Number(total.toPrecision(12)).toString() : "";
 };
+const positiveNumber = (value) => value !== "" && Number.isFinite(Number(value)) && Number(value) > 0;
 const localDateTime = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const quickDateRanges = () => {
   const today = localDateTime().slice(0, 10);
@@ -502,12 +503,12 @@ export default function FuelTanksPage() {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(incoming.transaction_date) || Number.isNaN(new Date(incoming.transaction_date).getTime())) { setError("Zgjidh datën dhe orën e transaksionit."); return; }
     if (!incoming.supplier_id) { setError("Zgjidh furnitorin."); return; }
     for (const key of ["unit_price", "total_amount"]) {
-      if (incoming[key] !== "" && (!Number.isFinite(Number(incoming[key])) || Number(incoming[key]) <= 0)) { setError("Çmimi dhe shuma totale duhet të jenë më të mëdha se zero."); return; }
+      if (!positiveNumber(incoming[key])) return;
     }
     setBusy(true);
     setError("");
     try {
-      const created = await fuelTransactionsApi.createIncoming({ tank_id: incoming.tank_id, quantity_liters: quantity, transaction_date: new Date(incoming.transaction_date).toISOString(), supplier_id: Number(incoming.supplier_id), unit_price: incoming.unit_price === "" ? null : Number(incoming.unit_price), total_amount: incoming.total_amount === "" ? null : Number(incoming.total_amount), currency: "MKD", comment: incoming.comment.trim() || null });
+      const created = await fuelTransactionsApi.createIncoming({ tank_id: incoming.tank_id, quantity_liters: quantity, transaction_date: new Date(incoming.transaction_date).toISOString(), supplier_id: Number(incoming.supplier_id), unit_price: Number(incoming.unit_price), total_amount: Number(incoming.total_amount), currency: "MKD", comment: incoming.comment.trim() || null });
       setIncoming(null);
       await load();
       if (overviewType === "INCOMING" || overviewType === "UNMAPPED") await fetchHistory(historyFilters, 1);
@@ -555,13 +556,13 @@ export default function FuelTanksPage() {
           <label>Sasia hyrëse<input type="number" inputMode="decimal" required min="0.001" step="any" value={incoming.quantity_liters} onChange={(event) => { const quantity_liters = event.target.value; setIncoming({ ...incoming, quantity_liters, total_amount: calculatedTotal(quantity_liters, incoming.unit_price) }); }} /></label>
         </div></fieldset>
         <fieldset className="bt-fuel-incoming-group"><legend>Pagesa dhe data</legend><div className="bt-fuel-fields">
-          <label>Çmimi për litër (MKD)<input type="number" min="0.001" step="any" value={incoming.unit_price} onChange={(event) => { const unit_price = event.target.value; setIncoming({ ...incoming, unit_price, total_amount: calculatedTotal(incoming.quantity_liters, unit_price) }); }} /></label>
-          <label>Shuma totale (MKD)<input type="number" min="0.001" step="any" value={incoming.total_amount} placeholder="Llogaritet ose shkruhet manualisht" onChange={(event) => setIncoming({ ...incoming, total_amount: event.target.value })} /></label>
+          <label>Çmimi për litër (MKD)<input type="number" required min="0.001" step="any" value={incoming.unit_price} onChange={(event) => { const unit_price = event.target.value; setIncoming({ ...incoming, unit_price, total_amount: calculatedTotal(incoming.quantity_liters, unit_price) }); }} /></label>
+          <label>Shuma totale (MKD)<input type="number" required min="0.001" step="any" value={incoming.total_amount} placeholder="Llogaritet ose shkruhet manualisht" onChange={(event) => setIncoming({ ...incoming, total_amount: event.target.value })} /></label>
           <CharterDateTimeField label="Data dhe ora (DD/MM/YYYY)" value={incoming.transaction_date} onChange={(value) => setIncoming({ ...incoming, transaction_date: value })} />
           <label className="bt-fuel-comment-field">Koment<textarea value={incoming.comment} onChange={(event) => setIncoming({ ...incoming, comment: event.target.value })} rows={3} /></label>
         </div></fieldset>
         {!supplierLoading && !suppliers.length && <p className="bt-inline-error">Nuk ka furnitorë. Shto një furnitor te skeda “Furnitorët” përpara regjistrimit të hyrjes.</p>}
-        <div className="bt-fuel-actions"><button type="submit" className="bt-btn-primary" disabled={busy || supplierLoading || !suppliers.length}>{busy ? "Duke ruajtur…" : "Ruaj hyrjen"}</button><button type="button" className="bt-btn-secondary" disabled={busy} onClick={() => { setIncoming(null); setError(""); }}>Anulo</button></div>
+        <div className="bt-fuel-actions"><button type="submit" className="bt-btn-primary" disabled={busy || supplierLoading || !suppliers.length || !positiveNumber(incoming.unit_price) || !positiveNumber(incoming.total_amount)}>{busy ? "Duke ruajtur…" : "Ruaj hyrjen"}</button><button type="button" className="bt-btn-secondary" disabled={busy} onClick={() => { setIncoming(null); setError(""); }}>Anulo</button></div>
       </form>
     </Modal>}
     {externalCreate && <Modal title="Regjistro furnizim nga jashtë" className="bt-fuel-transaction-modal bt-fuel-external-create-modal" onClose={() => { if (!externalCreateBusy) setExternalCreate(null); }}>
