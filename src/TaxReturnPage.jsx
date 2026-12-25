@@ -262,6 +262,7 @@ export default function TaxReturnPage({ autoOpen = false }) {
   const register = async () => {
     if (!result || !scanId || registering) return;
     if (result.category === 'UNKNOWN') { setRequestError('Zgjidh llojin e faturës para regjistrimit.'); return; }
+    if (!['DE', 'AT'].includes(result.country)) { setRequestError('Regjistrohen vetëm faturat nga Gjermania (DE) dhe Austria (AT).'); return; }
     if (result.category === 'FUEL' && !(result.fuel?.quantity_liters > 0)) { setRequestError('Shkruani litrat para regjistrimit.'); return; }
     setRegistering(true); setRequestError('');
     try {
