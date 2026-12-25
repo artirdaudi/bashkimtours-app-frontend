@@ -2415,7 +2415,7 @@
   flex: 1;
   text-align: center;
 }
-.bt-expense-dashboard-grid .bt-finance-month-bars > div { grid-template-rows: 36px 1fr 22px; }
+.bt-expense-dashboard-grid .bt-finance-month-bars > div { grid-template-rows: 36px 1fr 22px; min-width: max-content; }
 .bt-finance-month-bars strong {
   overflow: hidden;
   color: #475467;
@@ -2423,7 +2423,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bt-finance-month-bars > div > span {
+.bt-finance-month-bars > div > span:not(.bt-expense-dual-money) {
   display: flex;
   align-items: flex-end;
   justify-content: center;

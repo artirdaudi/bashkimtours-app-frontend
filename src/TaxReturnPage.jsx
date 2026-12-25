@@ -263,6 +263,9 @@ export default function TaxReturnPage({ autoOpen = false }) {
     if (!result || !scanId || registering) return;
     if (result.category === 'UNKNOWN') { setRequestError('Zgjidh llojin e faturës para regjistrimit.'); return; }
     if (!['DE', 'AT'].includes(result.country)) { setRequestError('Regjistrohen vetëm faturat nga Gjermania (DE) dhe Austria (AT).'); return; }
+    if (!(result.gross_amount > 0)) { setRequestError('Shkruani shumën bruto para regjistrimit.'); return; }
+    if (!(result.net_amount > 0)) { setRequestError('Shkruani shumën neto para regjistrimit.'); return; }
+    if (!['EUR', 'MKD'].includes(result.currency)) { setRequestError('Shkruani valutën (EUR ose MKD) para regjistrimit.'); return; }
     if (result.category === 'FUEL' && !(result.fuel?.quantity_liters > 0)) { setRequestError('Shkruani litrat para regjistrimit.'); return; }
     setRegistering(true); setRequestError('');
     try {
