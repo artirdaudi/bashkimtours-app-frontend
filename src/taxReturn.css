@@ -62,9 +62,16 @@
 .bt-tax-report-sheet .bt-tax-report-band-0 { background: #fbe5d6; }
 .bt-tax-report-sheet .bt-tax-report-band-1 { background: #d9dde2; }
 .bt-tax-report-sheet .bt-tax-report-band-2 { background: #d9dde2; }
-.bt-tax-report-sheet .bt-tax-report-band-3, .bt-tax-report-modal.is-austria .bt-tax-report-band-2 { background: #c6dfb7; }
+.bt-tax-report-sheet .bt-tax-report-band-3 { background: #c6dfb7; }
 .bt-tax-report-sheet .bt-tax-report-total { background: #fff200; font-weight: 700; }
 .bt-tax-report-sheet .bt-tax-report-grand-total th, .bt-tax-report-sheet .bt-tax-report-grand-total td { background: #ff1818; color: #000; font-weight: 800; }
+.bt-tax-report-sheet .bt-tax-report-excel th, .bt-tax-report-sheet .bt-tax-report-excel td { text-align: center; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-band-1 { background: #d6dce5; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-band-2 { background: #dbdbdb; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-band-3 { background: #c5e0b4; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-total { background: #ffff00; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-grand-total td { background: #ff0000; }
+.bt-tax-report-sheet .bt-tax-report-excel .bt-tax-report-grand-total td:first-child { background: #fff; }
 .bt-tax-report-modal footer { display: flex; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid #e2e8f0; }
 .bt-tax-card, .bt-invoice-scanner { background: #fff; border: 1px solid #dce4ee; border-radius: 16px; padding: 20px; }
 .bt-tax-card { display: grid; justify-items: start; gap: 10px; }
