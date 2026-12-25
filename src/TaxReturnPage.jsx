@@ -255,13 +255,14 @@ export default function TaxReturnPage({ autoOpen = false }) {
     return () => window.removeEventListener('bt-tax-scan-again', reopen);
   }, []);
   const editResult = (key, value, nested = false) => {
-    const numeric = ['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'quantity_liters', 'price_per_liter'].includes(key);
+    const numeric = ['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'odometer_km', 'quantity_liters', 'price_per_liter'].includes(key);
     const next = numeric ? value === '' ? null : Number(value) : value || null;
     setResult((current) => nested ? { ...current, fuel: { ...current.fuel, [key]: next } } : { ...current, [key]: next, ...(key === 'category' ? { fuel: value === 'FUEL' ? current.fuel || { fuel_type: null, quantity_liters: null, price_per_liter: null } : null } : {}) });
   };
   const register = async () => {
     if (!result || !scanId || registering) return;
     if (result.category === 'UNKNOWN') { setRequestError('Zgjidh llojin e faturës para regjistrimit.'); return; }
+    if (result.category === 'FUEL' && !(result.fuel?.quantity_liters > 0)) { setRequestError('Shkruani litrat para regjistrimit.'); return; }
     setRegistering(true); setRequestError('');
     try {
       if (displayFile && displayFile !== file) await taxReturnApi.updateScanImage(scanId, displayFile);
