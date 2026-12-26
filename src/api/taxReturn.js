@@ -26,6 +26,7 @@ export const taxReturnApi = {
   },
   updateScanImage(scanId, file) { const body = new FormData(); body.append('file', file, file.name || 'fatura.jpg'); return api(`/tax-return/scans/${scanId}/image`, { method: 'PUT', body }); },
   register(scanId, data) { return api('/tax-return/invoices', { method: 'POST', body: JSON.stringify({ scan_id: scanId, data }) }); },
+  remove(id) { return api(`/tax-return/invoices/${id}`, { method: 'DELETE' }); },
   list(params) { return api(`/tax-return/invoices${query(params)}`); },
   folders(params) { return api(`/tax-return/folders${query(params)}`); },
   image(id) { return api(`/tax-return/invoices/${id}/image`, { responseType: 'blob' }); },

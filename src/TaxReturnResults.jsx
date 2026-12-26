@@ -32,12 +32,12 @@ export default function TaxReturnResults({ imageUrl, result, status, error, regi
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
   }, [detailsOpen, photoOpen]);
-  const editField = (key, value, nested = false) => <span className="bt-tax-editable">{editing === `${nested ? 'fuel.' : ''}${key}` ? <input autoFocus aria-label={labels[key] || key} type={['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'odometer_km', 'quantity_liters', 'price_per_liter'].includes(key) ? 'number' : 'text'} step="any" value={value ?? ''} onChange={(event) => onEdit(key, event.target.value, nested)} onBlur={() => setEditing('')} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(''); }} /> : <button type="button" title="Klikoni për ta ndryshuar" onClick={() => setEditing(`${nested ? 'fuel.' : ''}${key}`)}>{display(key, value)}</button>}</span>;
+  const editField = (key, value, nested = false) => <span className="bt-tax-editable">{editing === `${nested ? 'fuel.' : ''}${key}` ? <input autoFocus aria-label={labels[key] || key} type={['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'odometer_km', 'quantity_liters', 'price_per_liter'].includes(key) ? 'number' : key === 'date' ? 'date' : 'text'} step="any" value={value ?? ''} onChange={(event) => onEdit(key, event.target.value, nested)} onBlur={() => setEditing('')} onKeyDown={(event) => { if (event.key === 'Enter') setEditing(''); }} /> : <button type="button" title="Klikoni për ta ndryshuar" onClick={() => setEditing(`${nested ? 'fuel.' : ''}${key}`)}>{display(key, value)}</button>}</span>;
   const fields = result && typeof result === 'object' ? visibleFields(result.category) : [];
   const missing = {};
   if (result && !(result.net_amount > 0)) missing.net_amount = 'Shkruani shumën neto para regjistrimit.';
   if (result && !(result.gross_amount > 0)) missing.gross_amount = 'Shkruani shumën bruto para regjistrimit.';
-  if (result && !['EUR', 'MKD'].includes(result.currency)) missing.currency = 'Shkruani valutën (EUR ose MKD) para regjistrimit.';
+  if (result && result.currency !== 'EUR') missing.currency = 'Për Gjermani dhe Austri valuta duhet të jetë EUR.';
   if (result?.category === 'FUEL' && !(result.fuel?.quantity_liters > 0)) missing.quantity_liters = 'Shkruani litrat para regjistrimit.';
   const firstMissing = Object.keys(missing)[0];
   const missingMessage = (key) => missing[key] && <p className="bt-inline-error" role="alert">{missing[key]}</p>;

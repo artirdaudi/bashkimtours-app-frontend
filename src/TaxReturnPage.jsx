@@ -256,7 +256,7 @@ export default function TaxReturnPage({ autoOpen = false }) {
   }, []);
   const editResult = (key, value, nested = false) => {
     const numeric = ['net_amount', 'vat_amount', 'vat_rate', 'gross_amount', 'odometer_km', 'quantity_liters', 'price_per_liter'].includes(key);
-    const next = numeric ? value === '' ? null : Number(value) : value || null;
+    const next = numeric ? value === '' ? null : Number(value) : (['country', 'currency'].includes(key) ? value.trim().toUpperCase() : value) || null;
     setResult((current) => nested ? { ...current, fuel: { ...current.fuel, [key]: next } } : { ...current, [key]: next, ...(key === 'category' ? { fuel: value === 'FUEL' ? current.fuel || { fuel_type: null, quantity_liters: null, price_per_liter: null } : null } : {}) });
   };
   const register = async () => {
@@ -265,7 +265,7 @@ export default function TaxReturnPage({ autoOpen = false }) {
     if (!['DE', 'AT'].includes(result.country)) { setRequestError('Regjistrohen vetëm faturat nga Gjermania (DE) dhe Austria (AT).'); return; }
     if (!(result.gross_amount > 0)) { setRequestError('Shkruani shumën bruto para regjistrimit.'); return; }
     if (!(result.net_amount > 0)) { setRequestError('Shkruani shumën neto para regjistrimit.'); return; }
-    if (!['EUR', 'MKD'].includes(result.currency)) { setRequestError('Shkruani valutën (EUR ose MKD) para regjistrimit.'); return; }
+    if (result.currency !== 'EUR') { setRequestError('Për Gjermani dhe Austri valuta duhet të jetë EUR.'); return; }
     if (result.category === 'FUEL' && !(result.fuel?.quantity_liters > 0)) { setRequestError('Shkruani litrat para regjistrimit.'); return; }
     setRegistering(true); setRequestError('');
     try {
